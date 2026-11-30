@@ -113,8 +113,20 @@
     clearTimeout(s.snapTimer);
     s.snapTimer=setTimeout(()=>{clearPages(s);trackAt(s,0,0)},motion.matches?20:250);
   }
+  function flushSlide(s){
+    // A second gesture or arrow tap while the track is still moving finishes
+    // the move at once, so the strip answers every touch instead of dropping
+    // the input for the length of the animation.
+    if(!s.slideTimer)return;
+    clearTimeout(s.slideTimer);
+    s.slideTimer=null;
+    if(typeof s.sliding==='number')s.weekStart=s.sliding;
+    s.sliding=null;
+    s.renderedWeek=null;
+    render(s);
+  }
   function slide(s,dir,fromX){
-    if(s.slideTimer)return false;
+    if(s.slideTimer)flushSlide(s);
     const count=visibleCount();
     const target=s.weekStart+dir*count;
     if(target<0||target>maxIdx(s))return false;
@@ -136,7 +148,8 @@
     return true;
   }
   function dragStart(s,e){
-    if(s.drag||s.slideTimer)return;
+    if(s.drag)return;
+    if(s.slideTimer)flushSlide(s);
     /* The pointer is captured only once the gesture is a real horizontal
        drag: capturing on pointerdown would retarget the tap's click event to
        the strip and stop a day from being selected. */
