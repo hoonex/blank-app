@@ -1,0 +1,2550 @@
+/* ============================================================================
+   Flow — School · UI/UX redesign layer  (2026-11-30)
+   ----------------------------------------------------------------------------
+   Loaded last; it re-skins the Leptos/WASM markup without touching it:
+   same classes, same data, same handlers. Design rules:
+     · one accent (terracotta) for "now / live", ink for selection, tone for
+       grouping — hairline borders only where a surface has no other edge
+     · no emoji anywhere; icons stay the existing hand-drawn SVG set
+     · 4/8 spacing rhythm, radius 12/16/20/26, two-step shadow system
+     · thumb-first mobile: 44px+ targets, dock inset from the edges, content
+       padding reserved behind it
+   ========================================================================= */
+
+/* ---------------------------------------------------------------- tokens -- */
+:root{
+  --fr-font: Roboto, "Helvetica Neue", Inter, Pretendard, "Apple SD Gothic Neo",
+             "Noto Sans KR", system-ui, -apple-system, sans-serif;
+
+  --fr-paper: #f2f1ec;
+  --fr-paper-2: #e9e7e0;
+  --fr-surface: #fdfcf8;
+  --fr-surface-2: #f4f2ec;
+  --fr-sunken: #e9e7df;
+
+  --fr-ink: #191b18;
+  --fr-ink-2: #363a34;
+  --fr-muted: #767b71;
+  --fr-faint: #a4a89c;
+
+  --fr-accent: #cf7a62;
+  --fr-accent-deep: #9d4c37;
+  --fr-accent-tint: #f8e7e0;
+  --fr-accent-tint-2: #f2d8cd;
+
+  --fr-line: color-mix(in srgb, var(--fr-ink) 10%, transparent);
+  --fr-line-soft: color-mix(in srgb, var(--fr-ink) 6%, transparent);
+
+  --fr-r-xs: 10px;
+  --fr-r-sm: 14px;
+  --fr-r-md: 18px;
+  --fr-r-lg: 22px;
+  --fr-r-xl: 28px;
+
+  --fr-shadow-1: 0 1px 2px rgba(24,26,22,.04), 0 6px 18px -12px rgba(24,26,22,.22);
+  --fr-shadow-2: 0 2px 4px rgba(24,26,22,.05), 0 20px 44px -26px rgba(24,26,22,.36);
+  --fr-shadow-dock: 0 1px 1px rgba(24,26,22,.05), 0 12px 30px -10px rgba(24,26,22,.22);
+
+  --fr-t: 180ms cubic-bezier(.22,1,.36,1);
+  --fr-t-slow: 280ms cubic-bezier(.22,1,.36,1);
+}
+
+html[data-theme="dark"]{
+  --fr-paper: #191b18;
+  --fr-paper-2: #20231f;
+  --fr-surface: #232621;
+  --fr-surface-2: #2a2e28;
+  --fr-sunken: #1d201c;
+
+  --fr-ink: #f1f2ea;
+  --fr-ink-2: #d6d8cd;
+  --fr-muted: #a9aea2;
+  --fr-faint: #7f857a;
+
+  --fr-accent: #e3a08d;
+  --fr-accent-deep: #f0bda9;
+  --fr-accent-tint: #35272012;
+  --fr-accent-tint: color-mix(in srgb, var(--fr-accent) 16%, var(--fr-surface));
+  --fr-accent-tint-2: color-mix(in srgb, var(--fr-accent) 26%, var(--fr-surface));
+
+  --fr-line: color-mix(in srgb, var(--fr-ink) 14%, transparent);
+  --fr-line-soft: color-mix(in srgb, var(--fr-ink) 9%, transparent);
+
+  --fr-shadow-1: 0 1px 2px rgba(0,0,0,.24), 0 6px 18px -12px rgba(0,0,0,.5);
+  --fr-shadow-2: 0 2px 6px rgba(0,0,0,.3), 0 22px 46px -26px rgba(0,0,0,.6);
+  --fr-shadow-dock: 0 10px 30px -10px rgba(0,0,0,.55);
+}
+
+/* ------------------------------------------------------------ base voice -- */
+html{ background: var(--fr-paper); }
+body{
+  font-family: var(--fr-font) !important;
+  background: var(--fr-paper) !important;
+  color: var(--fr-ink) !important;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection{ background: var(--fr-accent-tint-2); color: var(--fr-ink); }
+:where(a, button, input, select, [tabindex]):focus-visible{
+  outline: 2px solid var(--fr-accent) !important;
+  outline-offset: 3px !important;
+}
+:where(input, select, textarea):focus-visible{
+  outline: 2px solid color-mix(in srgb, var(--fr-accent) 55%, transparent) !important;
+  outline-offset: 1px !important;
+}
+
+/* ============================================================================
+   1 · LANDING  (.onboarding) — brand, promise, one obvious way in
+   ========================================================================= */
+.onboarding.flow-onboarding-v2{
+  position: relative;
+  display: flex !important;
+  flex-direction: column;
+  grid-template-columns: none !important;
+  align-content: start;
+  gap: 0 !important;
+  min-height: 100dvh;
+  max-width: none !important;
+  width: 100% !important;
+  padding: 26px 22px calc(30px + env(safe-area-inset-bottom, 0px)) !important;
+  margin: 0 auto;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 52% at 108% -6%, color-mix(in srgb, var(--fr-accent) 13%, transparent) 0%, transparent 62%),
+    radial-gradient(80% 46% at -12% 108%, color-mix(in srgb, var(--fr-accent) 7%, transparent) 0%, transparent 66%),
+    var(--fr-paper);
+}
+
+/* soft paper glow, keeps the large paper field from reading as "empty" */
+.onboarding.flow-onboarding-v2::before{
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: auto -30% -25% -30%;
+  height: 58%;
+  background: radial-gradient(60% 100% at 50% 100%, color-mix(in srgb, var(--fr-accent) 12%, transparent), transparent 70%);
+  pointer-events: none;
+}
+.onboarding.flow-onboarding-v2 > *{ position: relative; z-index: 1; }
+
+.onboarding.flow-onboarding-v2 .onboarding-title{
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: none !important;
+}
+
+.onboarding.flow-onboarding-v2 .onboarding-title .brand-lockup{
+  display: flex !important;
+  align-items: center;
+  gap: 2px;
+  letter-spacing: -.055em;
+  line-height: 1;
+}
+.onboarding.flow-onboarding-v2 .onboarding-title .brand-lockup strong{
+  font-size: 26px !important;
+  line-height: 1 !important;
+  font-weight: 800 !important;
+  letter-spacing: -.055em !important;
+  color: var(--fr-ink);
+}
+.onboarding.flow-onboarding-v2 .onboarding-title .brand-lockup .brand-accent{
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--fr-accent);
+  margin-left: -.13em;
+}
+.onboarding.flow-onboarding-v2 .onboarding-title .brand-lockup small{
+  margin-left: 9px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fr-ink) 6%, transparent);
+  color: var(--fr-muted) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: .02em !important;
+  align-self: center !important;
+}
+.onboarding.flow-onboarding-v2 .onboarding-title .eyebrow{ display: none !important; }
+
+.onboarding.flow-onboarding-v2 .onboarding-title h1{
+  margin: 0 !important;
+  font-size: clamp(32px, 8.6vw, 40px) !important;
+  line-height: 1.22 !important;
+  font-weight: 800 !important;
+  letter-spacing: -.035em !important;
+  color: var(--fr-ink) !important;
+}
+.onboarding.flow-onboarding-v2 .onboarding-title h1 em{
+  display: block !important;
+  width: fit-content;
+  font-style: normal !important;
+  color: var(--fr-ink) !important;
+  padding: 0 2px 6px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 8' preserveAspectRatio='none'%3E%3Cpath d='M3 5.6C36 2.6 64 6.4 98 4.4c30-1.8 62 2.4 99 .3' fill='none' stroke='%23cf7a62' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 100% 7px;
+  background-position: 0 100%;
+}
+.onboarding.flow-onboarding-v2 .onboarding-title > p{
+  display: block !important;
+  margin: 0 !important;
+  max-width: 30ch;
+  font-size: 14px !important;
+  line-height: 1.72 !important;
+  color: var(--fr-muted) !important;
+  letter-spacing: -.005em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+/* --- the setup card ------------------------------------------------------ */
+.onboarding.flow-onboarding-v2 .setup-sheet{
+  margin-top: 24px;
+  padding: 20px !important;
+  border-radius: var(--fr-r-xl) !important;
+  background: var(--fr-surface) !important;
+  box-shadow: var(--fr-shadow-2);
+  border: 0 !important;
+}
+.onboarding.flow-onboarding-v2 .setup-sheet > .eyebrow{
+  display: none !important;
+}
+.onboarding.flow-onboarding-v2 .setup-sheet > h2{
+  display: block !important;
+  margin: 0 0 12px !important;
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  letter-spacing: -.02em !important;
+  color: var(--fr-ink) !important;
+}
+.onboarding.flow-onboarding-v2 .setup-sheet > p:not(.form-status):not(.flow-school-choice-note):not(.flow-school-search-hint){
+  display: none !important;
+}
+.onboarding.flow-onboarding-v2 .setup-sheet > p.form-status{
+  margin: 10px 0 0 !important;
+  min-height: 0;
+  font-size: 12px !important;
+  color: var(--fr-accent-deep) !important;
+}
+.onboarding.flow-onboarding-v2 .setup-sheet > p.form-status:empty{ display: none !important; }
+.onboarding.flow-onboarding-v2 .setup-sheet > label[for="school-search"]{
+  position: absolute !important;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0);
+  white-space: nowrap; border: 0;
+}
+
+/* search field: one rounded field, the action lives inside it */
+.onboarding.flow-onboarding-v2 .search-combo{
+  position: relative;
+  display: block !important;
+  gap: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: var(--fr-r-md);
+  background: var(--fr-sunken);
+  transition: background var(--fr-t), box-shadow var(--fr-t);
+}
+.onboarding.flow-onboarding-v2 .search-combo:focus-within{
+  background: var(--fr-surface);
+  box-shadow: 0 0 0 2px var(--fr-accent-tint-2), var(--fr-shadow-1);
+}
+.onboarding.flow-onboarding-v2 .search-combo input{
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 100% !important;
+  height: 56px !important;
+  padding: 0 92px 0 18px !important;
+  border: 0 !important;
+  border-radius: var(--fr-r-md) !important;
+  background: var(--fr-sunken) !important;
+  font-size: 15px !important;
+  font-weight: 500;
+  letter-spacing: -.01em;
+  color: var(--fr-ink) !important;
+}
+.onboarding.flow-onboarding-v2 .search-combo input::placeholder{
+  color: var(--fr-faint) !important;
+  font-weight: 450;
+}
+.onboarding.flow-onboarding-v2 .search-combo input::-webkit-search-cancel-button{ -webkit-appearance: none; }
+.onboarding.flow-onboarding-v2 .search-combo button{
+  position: absolute !important;
+  top: 7px; right: 7px; bottom: 7px;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 0 18px !important;
+  border-radius: 12px !important;
+  background: var(--fr-ink) !important;
+  color: var(--fr-paper) !important;
+  font-size: 13px !important;
+  font-weight: 650 !important;
+  letter-spacing: -.01em;
+  box-shadow: 0 1px 2px rgba(20,22,18,.18);
+  transition: transform var(--fr-t), background var(--fr-t);
+}
+.onboarding.flow-onboarding-v2 .search-combo button:hover{ background: var(--fr-ink-2) !important; }
+.onboarding.flow-onboarding-v2 .search-combo button:active{ transform: scale(.97); }
+
+.onboarding.flow-onboarding-v2 .flow-school-search-hint,
+.onboarding.flow-onboarding-v2 #flow-school-search-hint{
+  display: block !important;
+  margin: 10px 2px 0 !important;
+  font-size: 11.5px !important;
+  line-height: 1.5 !important;
+  color: var(--fr-faint) !important;
+}
+
+/* results */
+.onboarding.flow-onboarding-v2 .school-search-results{
+  display: grid !important;
+  gap: 6px !important;
+  margin-top: 12px;
+  max-height: min(46vh, 300px) !important;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: var(--fr-r-sm);
+}
+.onboarding.flow-onboarding-v2 .school-search-results:empty{ display: none !important; }
+.onboarding.flow-onboarding-v2 .school-search-results .search-option{
+  display: grid !important;
+  gap: 3px !important;
+  width: 100%;
+  padding: 12px 14px !important;
+  text-align: left;
+  border-radius: var(--fr-r-sm) !important;
+  background: var(--fr-surface-2) !important;
+  color: var(--fr-ink) !important;
+  transition: background var(--fr-t), transform var(--fr-t);
+}
+.onboarding.flow-onboarding-v2 .school-search-results .search-option strong{
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  letter-spacing: -.015em;
+}
+.onboarding.flow-onboarding-v2 .school-search-results .search-option small{
+  font-size: 11.5px !important;
+  color: var(--fr-muted) !important;
+}
+.onboarding.flow-onboarding-v2 .school-search-results .search-option:hover,
+.onboarding.flow-onboarding-v2 .school-search-results .search-option:focus-visible{
+  background: var(--fr-accent-tint) !important;
+  color: var(--fr-ink) !important;
+}
+.onboarding.flow-onboarding-v2 .school-search-results .search-option:active{ transform: scale(.995); }
+
+/* chosen school + grade/class */
+.onboarding.flow-onboarding-v2 .selection-summary{
+  display: flex !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 0 !important;
+  padding: 13px 14px !important;
+  border-radius: var(--fr-r-sm) !important;
+  background: var(--fr-accent-tint) !important;
+  color: var(--fr-ink) !important;
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  letter-spacing: -.02em;
+}
+.onboarding.flow-onboarding-v2 .selection-summary::before{
+  content: "";
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--fr-accent);
+  margin-right: -4px;
+  flex: none;
+}
+.onboarding.flow-onboarding-v2 .selection-summary > button.flow-school-reselect{
+  margin-left: auto;
+  border: 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  padding: 7px 12px !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--fr-surface) 78%, transparent) !important;
+  color: var(--fr-ink) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+}
+.onboarding.flow-onboarding-v2 .flow-school-choice-note{
+  display: block !important;
+  margin: 10px 2px 0 !important;
+  font-size: 11.5px !important;
+  color: var(--fr-muted) !important;
+}
+.onboarding.flow-onboarding-v2 .two-fields{
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 10px !important;
+  margin-top: 12px;
+}
+.onboarding.flow-onboarding-v2 .two-fields label{
+  display: block;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: .01em;
+  color: var(--fr-muted) !important;
+  margin: 0 !important;
+}
+.onboarding.flow-onboarding-v2 .two-fields label > *{ margin-top: 6px !important; }
+.onboarding.flow-onboarding-v2 .two-fields input,
+.onboarding.flow-onboarding-v2 .two-fields select{
+  width: 100% !important;
+  height: 48px !important;
+  padding: 0 14px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--fr-sunken) !important;
+  color: var(--fr-ink) !important;
+  font-size: 14px !important;
+  font-weight: 550;
+}
+.onboarding.flow-onboarding-v2 .setup-complete{
+  width: 100%;
+  min-height: 54px !important;
+  margin-top: 16px !important;
+  border-radius: var(--fr-r-md) !important;
+  background: var(--fr-ink) !important;
+  color: var(--fr-paper) !important;
+  font-size: 14.5px !important;
+  font-weight: 650 !important;
+  letter-spacing: -.01em;
+  box-shadow: 0 1px 2px rgba(20,22,18,.14), 0 10px 22px -16px rgba(20,22,18,.6);
+  transition: transform var(--fr-t), background var(--fr-t);
+}
+.onboarding.flow-onboarding-v2 .setup-complete:hover{ background: var(--fr-ink-2) !important; }
+.onboarding.flow-onboarding-v2 .setup-complete:active{ transform: scale(.99); }
+
+/* landing feature list (added by flow-redesign-20261130.js) */
+.fr-landing-features{
+  list-style: none !important;
+  margin: 26px 0 0 !important;
+  padding: 0 !important;
+  display: grid !important;
+  gap: 0 !important;
+}
+.fr-landing-features li{
+  display: grid !important;
+  grid-template-columns: 26px minmax(0, 1fr) !important;
+  gap: 12px !important;
+  align-items: baseline !important;
+  padding: 11px 2px !important;
+  border-bottom: 1px solid var(--fr-line-soft);
+  list-style: none !important;
+}
+.fr-landing-features li:first-child{ border-top: 1px solid var(--fr-line-soft); }
+.fr-landing-features li::before{ content: none !important; display: none !important; }
+.fr-feature-num{
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+  color: var(--fr-accent-deep);
+  opacity: .8;
+}
+.fr-feature-copy{
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.fr-feature-copy strong{
+  font-size: 13.5px;
+  font-weight: 650;
+  letter-spacing: -.02em;
+  color: var(--fr-ink);
+}
+.fr-feature-detail{
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--fr-muted);
+  word-break: keep-all;
+}
+
+/* landing footer line */
+.onboarding.flow-onboarding-v2::after{
+  content: "대구 학교 생활 데이터 · 나이스 급식/학사일정 · 대구광역시 버스정보시스템";
+  margin-top: auto;
+  padding-top: 26px;
+  font-size: 10.5px;
+  line-height: 1.6;
+  letter-spacing: .01em;
+  color: var(--fr-faint);
+}
+
+/* ============================================================================
+   2 · SHELL — desktop rail, school chip, dock
+   ========================================================================= */
+.flow-shell{ background: var(--fr-paper); min-height: 100dvh; }
+
+.flow-shell .global-header{
+  height: 64px !important;
+  padding: 0 clamp(20px, 3.4vw, 44px) !important;
+  gap: 18px !important;
+  max-width: 1360px !important;
+  border-bottom: 1px solid var(--fr-line-soft);
+  background: color-mix(in srgb, var(--fr-paper) 88%, transparent);
+  backdrop-filter: blur(14px) saturate(120%);
+  position: sticky;
+  top: 0;
+  z-index: 60;
+}
+.flow-shell .global-header::before{
+  content: "flow";
+  order: -2;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -.05em;
+  line-height: 1;
+  color: var(--fr-ink);
+}
+.flow-shell .global-header::after{
+  content: "";
+  order: -1;
+  align-self: center;
+  width: 5px;
+  height: 5px;
+  margin: 6px 0 0 2px;
+  border-radius: 50%;
+  background: var(--fr-accent);
+}
+
+.flow-shell .rail-navigation{
+  gap: 2px !important;
+  margin-right: auto !important;
+}
+.flow-shell .rail-navigation > button{
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px !important;
+  border-radius: 999px !important;
+  font-size: 13px !important;
+  font-weight: 550 !important;
+  letter-spacing: -.01em;
+  color: var(--fr-muted) !important;
+  background: transparent !important;
+  transition: background var(--fr-t), color var(--fr-t);
+}
+.flow-shell .rail-navigation > button svg{
+  width: 17px !important; height: 17px !important;
+  opacity: .82;
+  stroke-width: 1.7;
+}
+.flow-shell .rail-navigation > button:hover{
+  background: color-mix(in srgb, var(--fr-ink) 5%, transparent) !important;
+  color: var(--fr-ink) !important;
+}
+.flow-shell .rail-navigation > button.active,
+.flow-shell .rail-navigation > button.flow-selected{
+  background: var(--fr-ink) !important;
+  color: var(--fr-paper) !important;
+}
+.flow-shell .rail-navigation > button.active svg,
+.flow-shell .rail-navigation > button.flow-selected svg{ opacity: 1; }
+
+.flow-shell .global-meta{ gap: 10px !important; }
+.flow-shell .school-meta{
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fr-ink) 5%, transparent);
+  font-size: 11.5px !important;
+  font-weight: 550;
+  letter-spacing: -.01em;
+  color: var(--fr-ink-2) !important;
+}
+.flow-shell .school-meta::before{
+  content: "";
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--fr-accent);
+}
+.flow-shell .flow-adfit-native{ display: none !important; }
+
+/* ------ mobile dock ------------------------------------------------------ */
+@media (max-width: 870px){
+  .flow-shell .mobile-bottom{
+    position: fixed !important;
+    z-index: 100 !important;
+    left: 50% !important;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    width: calc(100% - 28px) !important;
+    max-width: 430px !important;
+    height: 66px !important;
+    padding: 7px !important;
+    margin: 0 !important;
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 2px !important;
+    transform: translate3d(-50%, 0, 0) !important;
+    border: 0 !important;
+    border-radius: 22px !important;
+    background: color-mix(in srgb, var(--fr-surface) 88%, transparent) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(150%);
+    backdrop-filter: blur(20px) saturate(150%);
+    box-shadow: var(--fr-shadow-dock), inset 0 1px 0 color-mix(in srgb, #fff 40%, transparent) !important;
+    isolation: isolate;
+  }
+  html[data-theme="dark"] .flow-shell .mobile-bottom{
+    background: color-mix(in srgb, var(--fr-surface) 90%, transparent) !important;
+    box-shadow: var(--fr-shadow-dock), inset 0 1px 0 rgba(255,255,255,.06) !important;
+  }
+  .flow-shell .mobile-bottom::before{ display: none !important; }
+
+  .flow-shell .mobile-bottom .flow-dock-thumb{
+    top: 7px !important;
+    bottom: 7px !important;
+    border-radius: 16px !important;
+    background: var(--fr-accent-tint) !important;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fr-accent) 22%, transparent) !important;
+    transition: transform 260ms cubic-bezier(.22,1,.36,1), width 260ms cubic-bezier(.22,1,.36,1) !important;
+  }
+  .flow-shell .mobile-bottom > button{
+    position: relative;
+    z-index: 2;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 100%;
+    padding: 0 !important;
+    border-radius: 16px !important;
+    background: transparent !important;
+    color: var(--fr-muted) !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: -.01em;
+    transition: color var(--fr-t);
+  }
+  .flow-shell .mobile-bottom > button svg{
+    width: 21px !important; height: 21px !important;
+    stroke-width: 1.65;
+  }
+  .flow-shell .mobile-bottom > button.flow-selected,
+  .flow-shell .mobile-bottom > button.active,
+  .flow-shell .mobile-bottom > button.flow-preview{
+    background: transparent !important;
+    color: var(--fr-accent-deep) !important;
+    opacity: 1 !important;
+  }
+  .flow-shell .mobile-bottom > button.flow-selected svg{ stroke-width: 1.9; }
+  html[data-theme="dark"] .flow-shell .mobile-bottom > button{ color: var(--fr-muted) !important; }
+  html[data-theme="dark"] .flow-shell .mobile-bottom > button.flow-selected{ color: var(--fr-accent-deep) !important; }
+
+  /* The dock is the only thing below the content, so the reserve has to sit in
+     one place. The base layer already adds 100px on .flow-main > .scene; stacked
+     with this layer's 118px it produced a ~200px empty tail under the last card.
+     The dock actually renders at 70px tall, 24px off the edge (flow-reading-order
+     .flow-icons-ready wins over this layer's 66px), so its top edge is 94px above
+     the viewport bottom: 110px of main padding leaves ~16px of air above it. */
+  .flow-shell .flow-main{ padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)) !important; }
+  .flow-shell .flow-main > .scene{ padding-bottom: 0 !important; }
+}
+@media (max-width: 870px) and (orientation: landscape) and (max-height: 440px){
+  /* the dock shrinks to 44px + 6px inset in landscape */
+  .flow-shell .flow-main{ padding-bottom: calc(66px + env(safe-area-inset-bottom, 0px)) !important; }
+}
+
+/* ============================================================================
+   3 · TODAY — date ribbon · timetable · meal
+   Every rule is scoped to the scene and carries !important where an older
+   layer already claimed the property, so this layer wins on load order.
+   ========================================================================= */
+.flow-shell .scene[data-scene="today"] .today-heading.flow-date-ribbon-ready{
+  width: calc(100% - 36px) !important;
+  max-width: 1280px !important;
+  margin: 12px auto 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-date-ribbon{
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 8px !important;
+  padding: 0 0 6px !important;
+  border-bottom: 1px solid var(--fr-line-soft) !important;
+  background: transparent !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-date-ribbon-head{
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  min-height: 34px !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-date-month-button{
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  min-height: 34px !important;
+  padding: 2px 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  color: var(--fr-ink) !important;
+  font-size: 16.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.03em !important;
+  font-variant-numeric: tabular-nums;
+}
+.flow-shell .scene[data-scene="today"] .flow-date-month-icon{ color: var(--fr-faint) !important; }
+.flow-shell .scene[data-scene="today"] .flow-date-month-icon svg{ width: 15px !important; height: 15px !important; }
+.flow-shell .scene[data-scene="today"] .flow-date-tools{ display: flex !important; align-items: center !important; gap: 4px !important; }
+.flow-shell .scene[data-scene="today"] .flow-date-step{
+  width: 34px !important;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--fr-ink-2) !important;
+  box-shadow: inset 0 0 0 1px var(--fr-line) !important;
+  transition: background var(--fr-t), color var(--fr-t) !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-date-step:hover{ background: color-mix(in srgb, var(--fr-ink) 5%, transparent) !important; }
+.flow-shell .scene[data-scene="today"] .flow-date-step svg{ width: 15px !important; height: 15px !important; }
+.flow-shell .scene[data-scene="today"] .flow-date-today{
+  min-height: 34px !important;
+  padding: 0 12px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--fr-accent-tint) !important;
+  color: var(--fr-accent-deep) !important;
+  font-size: 11.5px !important;
+  font-weight: 650 !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-date-week-window{ overflow: hidden !important; }
+.flow-shell .scene[data-scene="today"] .flow-date-week-grid{
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  width: 100% !important;
+}
+/* SwiftPieces-style strip: the weekday and number float on bare paper — no
+   cell box, border or tint — and only the selected day carries a drawn mark:
+   a narrow vertical capsule (999px) that holds its own weekday and number.
+   The button keeps the full grid cell as its touch target; the capsule is an
+   ::before of fixed width so the shape reads as a pill, not a filled square. */
+.flow-shell .scene[data-scene="today"] .flow-date-day{
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  width: 100% !important;
+  height: 54px !important;
+  min-height: 54px !important;
+  max-height: 54px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: var(--fr-muted) !important;
+  transition: color var(--fr-t) !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-date-day::before{
+  content: "" !important;
+  position: absolute !important;
+  z-index: 0 !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  left: 50% !important;
+  width: 38px !important;
+  transform: translateX(-50%) !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  pointer-events: none !important;
+  transition: background var(--fr-t), box-shadow var(--fr-t) !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-date-day small,
+.flow-shell .scene[data-scene="today"] .flow-date-day strong{
+  position: relative !important;
+  z-index: 1 !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-date-day small{
+  font-size: 10.5px !important;
+  font-weight: 550 !important;
+  letter-spacing: .01em !important;
+  line-height: 1.2 !important;
+  color: var(--fr-muted) !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-date-day strong{
+  font-size: 16.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: -.02em !important;
+  line-height: 1.15 !important;
+  font-variant-numeric: tabular-nums;
+  color: var(--fr-ink-2) !important;
+}
+@media (hover: hover) and (pointer: fine){
+  .flow-shell .scene[data-scene="today"] .flow-date-day:hover::before{
+    background: color-mix(in srgb, var(--fr-ink) 6%, transparent) !important;
+  }
+}
+.flow-shell .scene[data-scene="today"] .flow-date-day.is-selected{
+  background: transparent !important;
+  color: var(--fr-paper) !important;
+  box-shadow: none !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-date-day.is-selected::before{
+  background: var(--fr-ink) !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-date-day.is-selected strong{
+  color: var(--fr-paper) !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-date-day.is-selected small{
+  color: color-mix(in srgb, var(--fr-paper) 68%, var(--fr-ink)) !important;
+}
+/* today, when it is not the selected day: bare numbers + the small accent dot
+   the strip already used, hung under the number instead of tinting the cell */
+.flow-shell .scene[data-scene="today"] .flow-date-day.is-today:not(.is-selected){
+  background: transparent !important;
+  border: 0 !important;
+  color: var(--fr-ink) !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-date-day.is-today:not(.is-selected) strong{
+  color: var(--fr-ink) !important;
+  font-weight: 650 !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-date-day.is-today:not(.is-selected)::after{
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  bottom: 4px !important;
+  left: 50% !important;
+  width: 5px !important;
+  height: 5px !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  background: var(--fr-accent) !important;
+  transform: translateX(-50%) !important;
+  pointer-events: none !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-date-day.is-selected::after{ display: none !important; }
+
+/* --- content grid -------------------------------------------------------- */
+.flow-shell .scene[data-scene="today"] .today-layout{
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 16px !important;
+  width: calc(100% - 36px) !important;
+  max-width: 1280px !important;
+  margin: 0 auto !important;
+  padding: 18px 0 0 !important;
+  align-items: start !important;
+}
+
+/* --- timetable ----------------------------------------------------------- */
+.flow-shell .scene[data-scene="today"] .timetable-sheet{
+  padding: 18px 16px 14px !important;
+  border: 0 !important;
+  border-radius: var(--fr-r-lg) !important;
+  background: var(--fr-surface) !important;
+  box-shadow: var(--fr-shadow-1) !important;
+}
+.flow-shell .scene[data-scene="today"] .module-heading{
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) auto !important;
+  align-items: center !important;
+  gap: 10px !important;
+  margin: 0 0 14px !important;
+}
+.flow-shell .scene[data-scene="today"] .module-heading-copy{
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  width: auto !important;
+}
+.flow-shell .scene[data-scene="today"] .module-kicker{
+  display: none !important;
+}
+.flow-shell .scene[data-scene="today"] .module-heading h2{
+  display: flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 21px !important;
+  line-height: 1.2 !important;
+  font-weight: 700 !important;
+  letter-spacing: -.035em !important;
+  color: var(--fr-ink) !important;
+}
+.flow-shell .scene[data-scene="today"] .module-count{
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 3px 7px !important;
+  border-radius: 999px !important;
+  background: var(--fr-surface-2) !important;
+  color: var(--fr-muted) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: .01em !important;
+  line-height: 1.1 !important;
+}
+.flow-shell .scene[data-scene="today"] .module-controls{
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  flex-wrap: nowrap !important;
+  gap: 10px !important;
+  width: auto !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+.flow-shell .scene[data-scene="today"] .edit-timetable-trigger{
+  white-space: nowrap !important;
+  padding: 6px 0 !important;
+  border: 0 !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--fr-muted) !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  text-decoration: underline !important;
+  text-decoration-color: color-mix(in srgb, var(--fr-muted) 34%, transparent) !important;
+  text-underline-offset: 3px !important;
+}
+.flow-shell .scene[data-scene="today"] .edit-timetable-trigger:hover{ color: var(--fr-ink) !important; }
+
+/* --- segmented control · 하루|주간 ≡ 주간|월간 ------------------------------
+   Both toggles are ONE component: same 32px track, 3px inset, 999px pill,
+   46×26 buttons, 11.5px/600 labels, ink pill for the choice. */
+.flow-shell .scene[data-scene="today"] .switch-track,
+.flow-shell .scene[data-scene="today"] .flow-meal-segment{
+  display: flex !important;
+  align-items: center !important;
+  gap: 0 !important;
+  box-sizing: border-box !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 0 !important;
+  max-height: 32px !important;
+  padding: 3px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--fr-sunken) !important;
+  position: relative !important;
+  isolation: isolate !important;
+}
+/* the ink pill: the timetable slides a thumb, the meal paints its button —
+   both end up as the same 46×26, 999px shape inside the 3px inset. */
+.flow-shell .scene[data-scene="today"] .switch-track::before{
+  content: "" !important;
+  display: block !important;
+  position: absolute !important;
+  z-index: 0 !important;
+  top: 3px !important;
+  left: 3px !important;
+  width: calc(50% - 3px) !important;
+  height: calc(100% - 6px) !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--fr-ink) !important;
+  box-shadow: none !important;
+  transform: translateX(0) !important;
+  transition: transform var(--fr-t-slow) !important;
+}
+/* the earlier editorial layer pins 8px on this thumb through :has(); match it */
+.flow-shell .scene[data-scene="today"] .switch-track:has(> button.chosen)::before,
+.flow-shell .scene[data-scene="today"] .switch-track:has(> button.chosen):has(> button:nth-child(2).chosen)::before{
+  border-radius: 999px !important;
+}
+.flow-shell .scene[data-scene="today"] .switch-track:has(> button:nth-child(2).chosen)::before{
+  transform: translateX(100%) !important;
+}
+.flow-shell .scene[data-scene="today"] .switch-track button,
+.flow-shell .scene[data-scene="today"] .flow-meal-segment button{
+  position: relative !important;
+  z-index: 1 !important;
+  display: inline-flex !important;
+  flex: 1 1 0 !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+  width: auto !important;
+  min-width: 46px !important;
+  height: 26px !important;
+  min-height: 0 !important;
+  max-height: 26px !important;
+  margin: 0 !important;
+  padding: 0 11px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--fr-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  white-space: nowrap !important;
+  transition: color var(--fr-t) !important;
+}
+.flow-shell .scene[data-scene="today"] .switch-track button.chosen,
+.flow-shell .scene[data-scene="today"] .switch-track button.preview,
+.flow-shell .scene[data-scene="today"] .flow-meal-segment button.selected,
+.flow-shell .scene[data-scene="today"] .flow-meal-segment[data-preview="week"] button[data-view="week"],
+.flow-shell .scene[data-scene="today"] .flow-meal-segment[data-preview="month"] button[data-view="month"]{
+  color: var(--fr-paper) !important;
+  font-weight: 650 !important;
+}
+/* the timetable keeps its sliding thumb; the meal paints the chosen button */
+.flow-shell .scene[data-scene="today"] .switch-track button.chosen,
+.flow-shell .scene[data-scene="today"] .switch-track button.preview{
+  background: transparent !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-meal-segment button.selected,
+.flow-shell .scene[data-scene="today"] .flow-meal-segment[data-preview="week"] button[data-view="week"],
+.flow-shell .scene[data-scene="today"] .flow-meal-segment[data-preview="month"] button[data-view="month"]{
+  background: var(--fr-ink) !important;
+}
+
+/* live period strip */
+.flow-shell .scene[data-scene="today"] .flow-live-period{
+  display: grid !important;
+  grid-template-columns: auto minmax(0, 1fr) auto !important;
+  grid-template-areas:
+    "dot title time"
+    "dot summary summary"
+    "bar bar bar" !important;
+  align-items: center !important;
+  column-gap: 10px !important;
+  row-gap: 2px !important;
+  margin: 0 0 10px !important;
+  padding: 12px 14px 11px !important;
+  border: 0 !important;
+  border-radius: var(--fr-r-md) !important;
+  background: var(--fr-accent-tint) !important;
+  box-shadow: none !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-live-period-dot{
+  grid-area: dot !important;
+  width: 7px !important;
+  height: 7px !important;
+  min-width: 7px !important;
+  border-radius: 50% !important;
+  background: var(--fr-accent) !important;
+  align-self: start !important;
+  margin: 6px 0 0 !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--fr-accent) 15%, transparent) !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-live-period-title{
+  grid-area: title !important;
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  letter-spacing: -.02em !important;
+  line-height: 1.35 !important;
+  color: var(--fr-ink) !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-live-period-summary{
+  grid-area: time !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--fr-ink-2) !important;
+  font-variant-numeric: tabular-nums;
+  text-align: right !important;
+  white-space: nowrap !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-live-period-next{
+  grid-area: summary !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: none !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  color: var(--fr-accent-deep) !important;
+  font-variant-numeric: tabular-nums;
+  text-align: left !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-live-period-caution{
+  grid-column: 1 / -1 !important;
+  margin: 4px 0 0 !important;
+  font-size: 10.5px !important;
+  color: color-mix(in srgb, var(--fr-ink) 44%, transparent) !important;
+  letter-spacing: 0 !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-live-period-progress{
+  grid-area: bar !important;
+  display: block !important;
+  height: 2px !important;
+  margin-top: 8px !important;
+  border-radius: 2px !important;
+  background: color-mix(in srgb, var(--fr-accent) 18%, transparent) !important;
+  overflow: hidden !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-live-period-progress i{
+  display: block !important;
+  height: 100% !important;
+  border-radius: 2px !important;
+  background: var(--fr-accent) !important;
+  transform-origin: left center !important;
+}
+
+/* period rows */
+.flow-shell .scene[data-scene="today"] .class-rows{
+  display: grid !important;
+  gap: 2px !important;
+}
+.flow-shell .scene[data-scene="today"] .class-rows::before{ display: none !important; }
+.flow-shell .scene[data-scene="today"] .class-row{
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: 30px minmax(0, 1fr) !important;
+  gap: 12px !important;
+  min-height: 52px !important;
+  padding: 4px 10px 4px 8px !important;
+  border: 0 !important;
+  border-radius: var(--fr-r-sm) !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  animation: none !important;
+  opacity: 1 !important;
+  transition: background var(--fr-t) !important;
+}
+.flow-shell .scene[data-scene="today"] .class-row::before,
+.flow-shell .scene[data-scene="today"] .class-row::after{ display: none !important; }
+.flow-shell .scene[data-scene="today"] .class-row:hover{ background: var(--fr-surface-2) !important; }
+.flow-shell .scene[data-scene="today"] .class-row .class-period{
+  display: grid !important;
+  place-items: center !important;
+  width: 30px !important;
+  height: 26px !important;
+  min-width: 30px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  background: var(--fr-surface-2) !important;
+  color: var(--fr-muted) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  font-variant-numeric: tabular-nums;
+}
+.flow-shell .scene[data-scene="today"] .class-row strong{
+  font-size: 16px !important;
+  font-weight: 550 !important;
+  letter-spacing: -.025em !important;
+  line-height: 1.3 !important;
+  color: var(--fr-ink) !important;
+}
+.flow-shell .scene[data-scene="today"] .class-row.flow-period-done{ opacity: .45 !important; }
+.flow-shell .scene[data-scene="today"] .class-row.flow-period-done .class-period{
+  background: transparent !important;
+  color: var(--fr-faint) !important;
+}
+.flow-shell .scene[data-scene="today"] .class-row.flow-period-next{
+  background: var(--fr-accent-tint) !important;
+}
+.flow-shell .scene[data-scene="today"] .class-row.flow-period-next .class-period{
+  background: var(--fr-accent) !important;
+  color: #1a1512 !important;
+}
+.flow-shell .scene[data-scene="today"] .class-row.flow-period-next strong{ font-weight: 700 !important; }
+.flow-shell .scene[data-scene="today"] .class-row.flow-period-active{
+  background: var(--fr-accent-tint) !important;
+  padding-left: 8px !important;
+  box-shadow: none !important;
+}
+.flow-shell .scene[data-scene="today"] .class-row.flow-period-done{ padding-left: 8px !important; }
+
+/* --- meal ---------------------------------------------------------------- */
+.flow-shell .scene[data-scene="today"] .today-aside{
+  display: grid !important;
+  gap: 16px !important;
+  min-width: 0 !important;
+}
+.flow-shell .scene[data-scene="today"] .meal-sheet,
+.flow-shell .scene[data-scene="today"] .meal-sheet.flow-meal-single-host{
+  padding: 18px 16px !important;
+  border: 0 !important;
+  border-radius: var(--fr-r-lg) !important;
+  background: var(--fr-surface) !important;
+  color: var(--fr-ink) !important;
+  min-height: 0 !important;
+  box-shadow: var(--fr-shadow-1) !important;
+  overflow: visible !important;
+}
+.flow-shell .scene[data-scene="today"] .meal-sheet > .aside-top,
+.flow-shell .scene[data-scene="today"] .meal-sheet > h2,
+.flow-shell .scene[data-scene="today"] .meal-sheet > .meal-list,
+.flow-shell .scene[data-scene="today"] .meal-sheet > .meal-foot{ display: none !important; }
+
+.flow-shell .scene[data-scene="today"] .flow-meal-single{ display: grid !important; gap: 12px !important; }
+.flow-shell .scene[data-scene="today"] .flow-meal-single-head{
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+}
+.flow-shell .scene[data-scene="today"] .meal-sheet .flow-meal-date-label{
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.03em !important;
+  line-height: 1.2 !important;
+  color: var(--fr-ink) !important;
+}
+/* the meal keeps the shared segmented track above; its own base thumb stays off */
+.flow-shell .scene[data-scene="today"] .flow-meal-segment::before{ display: none !important; }
+.flow-shell .scene[data-scene="today"] .flow-meal-segment button.selected,
+.flow-shell .scene[data-scene="today"] .flow-meal-segment[data-preview="week"] button[data-view="week"],
+.flow-shell .scene[data-scene="today"] .flow-meal-segment[data-preview="month"] button[data-view="month"]{
+  box-shadow: none !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-meal-detail-heading{
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--fr-muted) !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-meal-kcal{
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: var(--fr-faint) !important;
+  font-variant-numeric: tabular-nums;
+}
+.flow-shell .scene[data-scene="today"] .flow-meal-chips{
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px 14px !important;
+  margin-top: 2px !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-meal-chip{
+  position: relative !important;
+  display: block !important;
+  padding: 0 0 0 11px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.45 !important;
+  color: var(--fr-ink-2) !important;
+  letter-spacing: -.015em !important;
+  max-width: 100% !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-meal-chip::before{
+  content: "" !important;
+  position: absolute !important;
+  left: 0 !important;
+  top: .62em !important;
+  width: 4px !important;
+  height: 4px !important;
+  border-radius: 50% !important;
+  background: var(--fr-accent) !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-meal-navigator{
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 10px 0 0 !important;
+  border-top: 1px solid var(--fr-line-soft) !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-meal-range{
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--fr-ink-2) !important;
+  letter-spacing: -.01em !important;
+  font-variant-numeric: tabular-nums;
+  text-align: center !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-meal-arrow{
+  display: grid !important;
+  place-items: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--fr-ink-2) !important;
+  box-shadow: inset 0 0 0 1px var(--fr-line) !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-meal-arrow svg{ width: 14px !important; height: 14px !important; }
+.flow-shell .scene[data-scene="today"] .flow-meal-calendar{
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 3px !important;
+  margin: 0 !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-meal-weekday{
+  display: grid !important;
+  place-items: center !important;
+  min-height: 18px !important;
+  font-size: 10px !important;
+  font-weight: 550 !important;
+  color: var(--fr-faint) !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-meal-day{
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  min-height: 40px !important;
+  padding: 4px 1px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: var(--fr-muted) !important;
+  transition: background var(--fr-t), color var(--fr-t) !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-meal-day-number{
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  line-height: 1.1 !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-meal-day-teaser{ display: none !important; }
+.flow-shell .scene[data-scene="today"] .flow-meal-day.selected{
+  background: var(--fr-ink) !important;
+  color: var(--fr-paper) !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-meal-day:not(.selected):hover{ background: var(--fr-surface-2) !important; }
+.flow-shell .scene[data-scene="today"] .flow-meal-warning{ font-size: 11px !important; color: var(--fr-accent-deep) !important; }
+.flow-shell .scene[data-scene="today"] .flow-meal-retry{
+  padding: 8px 14px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--fr-surface-2) !important;
+  color: var(--fr-ink) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+}
+
+/* upcoming */
+.flow-shell .scene[data-scene="today"] .upcoming-sheet{
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: var(--fr-r-lg) !important;
+  background: var(--fr-surface) !important;
+  box-shadow: var(--fr-shadow-1) !important;
+}
+.flow-shell .scene[data-scene="today"] .upcoming-sheet .aside-top{
+  display: block !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  color: var(--fr-faint) !important;
+  letter-spacing: 0 !important;
+}
+.flow-shell .scene[data-scene="today"] .event-lead{
+  display: block !important;
+  margin: 6px 0 0 !important;
+  font-size: 16px !important;
+  font-weight: 650 !important;
+  letter-spacing: -.025em !important;
+  color: var(--fr-ink) !important;
+}
+.flow-shell .scene[data-scene="today"] .event-date{
+  margin: 4px 0 0 !important;
+  font-size: 12px !important;
+  color: var(--fr-muted) !important;
+}
+.flow-shell .scene[data-scene="today"] .transit-actions{ margin-top: 12px !important; }
+.flow-shell .scene[data-scene="today"] .transit-link{
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 9px 14px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--fr-surface-2) !important;
+  color: var(--fr-ink) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+}
+.flow-shell .scene[data-scene="today"] .transit-link::after{
+  content: "" !important;
+  width: 12px !important;
+  height: 12px !important;
+  background: currentColor !important;
+  -webkit-mask: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") !important;
+  mask: no-repeat center / contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M9 6l6 6-6 6'/%3E%3C/svg%3E") !important;
+  opacity: .45 !important;
+}
+.flow-shell .scene[data-scene="today"] .transit-caution{
+  margin: 10px 0 0 !important;
+  font-size: 10.5px !important;
+  line-height: 1.5 !important;
+  color: var(--fr-faint) !important;
+}
+
+/* ============================================================================
+   4 · WIDE SCREENS (≥ 880px)
+   ========================================================================= */
+@media (min-width: 880px){
+  .onboarding.flow-onboarding-v2{
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 424px) !important;
+    grid-template-areas:
+      "title    sheet"
+      "features sheet"
+      "footer   sheet" !important;
+    grid-template-rows: auto auto auto !important;
+    align-content: center !important;
+    align-items: start !important;
+    column-gap: clamp(48px, 7vw, 96px) !important;
+    row-gap: 0 !important;
+    padding: 72px max(52px, calc((100% - 1120px) / 2)) 52px !important;
+  }
+  .onboarding.flow-onboarding-v2 .onboarding-title{ grid-area: title; gap: 22px; }
+  .onboarding.flow-onboarding-v2 .setup-sheet{
+    grid-area: sheet;
+    align-self: start;
+    margin-top: 86px !important;
+    padding: 28px !important;
+  }
+  .onboarding.flow-onboarding-v2 .fr-landing-features{
+    grid-area: features;
+    margin-top: 34px;
+    max-width: 460px;
+  }
+  .onboarding.flow-onboarding-v2::after{
+    grid-area: footer;
+    align-self: start;
+    margin: 34px 0 0 !important;
+    padding: 0 !important;
+    max-width: 460px;
+  }
+  .onboarding.flow-onboarding-v2 .onboarding-title .brand-lockup strong{ font-size: 30px !important; }
+  .onboarding.flow-onboarding-v2 .onboarding-title .brand-lockup .brand-accent{ font-size: 30px !important; }
+  .onboarding.flow-onboarding-v2 .onboarding-title h1{
+    font-size: clamp(44px, 4.4vw, 60px) !important;
+    line-height: 1.1 !important;
+    letter-spacing: -.04em !important;
+  }
+  .onboarding.flow-onboarding-v2 .onboarding-title > p{
+    font-size: 15px !important;
+    max-width: 36ch;
+    line-height: 1.75 !important;
+  }
+  .onboarding.flow-onboarding-v2 .setup-sheet > h2{ font-size: 15px !important; margin-bottom: 14px !important; }
+  .onboarding.flow-onboarding-v2 .search-combo input{ height: 58px !important; font-size: 15.5px !important; }
+  .onboarding.flow-onboarding-v2 .search-combo button{ font-size: 13.5px !important; padding: 0 22px !important; }
+  .fr-landing-features li{ padding: 12px 2px; }
+  .fr-feature-copy strong{ font-size: 14px; }
+  .fr-feature-detail{ font-size: 12.5px; }
+
+  /* shell: header carries the brand on wide screens */
+  .flow-shell .global-header{
+    display: flex !important;
+    height: 64px !important;
+    padding: 0 clamp(20px, 3.4vw, 44px) !important;
+    gap: 0 !important;
+  }
+  .flow-shell .rail-navigation{ display: flex !important; margin-left: 20px !important; }
+  .flow-shell .global-meta{ margin-left: auto !important; }
+  .flow-shell .global-meta{ display: flex !important; }
+
+  /* today: two columns */
+  .flow-shell .scene[data-scene="today"] .today-heading.flow-date-ribbon-ready{
+    width: calc(100% - 64px) !important;
+    max-width: 1200px !important;
+    margin: 16px auto 0 !important;
+  }
+  .flow-shell .scene[data-scene="today"] .flow-date-ribbon{
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    align-items: center !important;
+    gap: 22px !important;
+    padding-bottom: 10px !important;
+  }
+  .flow-shell .scene[data-scene="today"] .flow-date-ribbon-head{
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 6px !important;
+    min-width: 148px !important;
+  }
+  .flow-shell .scene[data-scene="today"] .flow-date-month-button{ font-size: 18px !important; }
+  .flow-shell .scene[data-scene="today"] .flow-date-tools{ gap: 4px !important; }
+  .flow-shell .scene[data-scene="today"] .flow-date-week-window{
+    grid-column: 2 !important;
+    grid-row: 1 !important;
+    width: 100% !important;
+  }
+  .flow-shell .scene[data-scene="today"] .flow-date-week-grid{
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+  }
+  .flow-shell .scene[data-scene="today"] .flow-date-day{ height: 58px !important; min-height: 58px !important; max-height: 58px !important; }
+  .flow-shell .scene[data-scene="today"] .flow-date-day::before{ width: 44px !important; }
+  .flow-shell .scene[data-scene="today"] .flow-date-day strong{ font-size: 17px !important; }
+  .flow-shell .scene[data-scene="today"] .flow-date-day.is-today:not(.is-selected)::after{ bottom: 6px !important; }
+
+  .flow-shell .scene[data-scene="today"] .today-layout{
+    grid-template-columns: minmax(0, 1.42fr) minmax(320px, 1fr) !important;
+    gap: 20px !important;
+    width: calc(100% - 64px) !important;
+    max-width: 1200px !important;
+    padding-top: 22px !important;
+  }
+  .flow-shell .scene[data-scene="today"] .timetable-sheet{ padding: 22px 20px 18px !important; }
+  .flow-shell .scene[data-scene="today"] .module-heading h2{ font-size: 23px !important; }
+  .flow-shell .scene[data-scene="today"] .class-row{ min-height: 56px !important; }
+  .flow-shell .scene[data-scene="today"] .class-row strong{ font-size: 17.5px !important; }
+  .flow-shell .scene[data-scene="today"] .flow-live-period{ padding: 14px 16px 12px !important; }
+  .flow-shell .scene[data-scene="today"] .flow-live-period-title{ font-size: 14.5px !important; }
+  .flow-shell .scene[data-scene="today"] .meal-sheet,
+  .flow-shell .scene[data-scene="today"] .meal-sheet.flow-meal-single-host{ padding: 20px 18px !important; }
+  .flow-shell .scene[data-scene="today"] .meal-sheet .flow-meal-date-label{ font-size: 16px !important; }
+}
+
+/* mobile: the header exists only to carry a real ad */
+@media (max-width: 879px){
+  .flow-shell .global-header{
+    position: static !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 6px 12px !important;
+    border-bottom: 0 !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    justify-content: center !important;
+  }
+  .flow-shell .global-header:not(:has(iframe)){ display: none !important; }
+  .flow-shell .global-header::before,
+  .flow-shell .global-header::after{ display: none !important; }
+  .flow-shell .rail-navigation,
+  .flow-shell .global-meta,
+  .flow-shell .flow-adfit-native{ display: none !important; }
+}
+
+/* ============================================================================
+   5 · SCENE CHROME — 일정 · 학교 · 설정 share one header and card system
+   ========================================================================= */
+.flow-shell .scene[data-scene="calendar"],
+.flow-shell .scene[data-scene="school"],
+.flow-shell .scene[data-scene="settings"]{
+  width: calc(100% - 36px) !important;
+  max-width: 1200px !important;
+  margin: 0 auto !important;
+  padding: 16px 0 0 !important;
+}
+.flow-shell .scene[data-scene="calendar"] .scene-head,
+.flow-shell .scene[data-scene="school"] .scene-head,
+.flow-shell .scene[data-scene="settings"] .scene-head{
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  justify-content: flex-start !important;
+  min-height: 0 !important;
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+  width: auto !important;
+}
+.flow-shell .scene[data-scene="calendar"] .scene-head .hero-tag,
+.flow-shell .scene[data-scene="calendar"] .scene-head .eyebrow,
+.flow-shell .scene[data-scene="school"] .scene-head .eyebrow,
+.flow-shell .scene[data-scene="settings"] .scene-head .eyebrow{
+  display: none !important;
+}
+.flow-shell .scene[data-scene="calendar"] .scene-head h1,
+.flow-shell .scene[data-scene="school"] .scene-head h1,
+.flow-shell .scene[data-scene="settings"] .scene-head h1{
+  margin: 0 !important;
+  font-size: 20px !important;
+  line-height: 1.2 !important;
+  font-weight: 700 !important;
+  letter-spacing: -.035em !important;
+  color: var(--fr-ink) !important;
+}
+.flow-shell .scene[data-scene="school"] .scene-head > div{ min-width: 0; }
+
+/* --- calendar ------------------------------------------------------------ */
+.flow-shell .scene[data-scene="calendar"] .calendar-toolbar{
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  margin: 0 0 12px !important;
+  padding: 0 !important;
+}
+.flow-shell .scene[data-scene="calendar"] .calendar-toolbar h2{
+  margin: 0 !important;
+  font-size: 23px !important;
+  line-height: 1.15 !important;
+  font-weight: 700 !important;
+  letter-spacing: -.04em !important;
+  color: var(--fr-ink) !important;
+  font-variant-numeric: tabular-nums;
+}
+.flow-shell .scene[data-scene="calendar"] .month-actions{ display: flex !important; gap: 4px !important; }
+.flow-shell .scene[data-scene="calendar"] .month-chevron{
+  display: grid !important;
+  place-items: center !important;
+  width: 34px !important;
+  height: 34px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  color: var(--fr-ink-2) !important;
+  box-shadow: inset 0 0 0 1px var(--fr-line) !important;
+}
+.flow-shell .scene[data-scene="calendar"] .month-chevron svg{ width: 15px !important; height: 15px !important; }
+.flow-shell .scene[data-scene="calendar"] .month-chevron:hover{ background: color-mix(in srgb, var(--fr-ink) 5%, transparent) !important; }
+
+.flow-shell .scene[data-scene="calendar"] .calendar-layout{
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  gap: 14px !important;
+  align-items: start !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.flow-shell .scene[data-scene="calendar"] .calendar-sheet{
+  padding: 12px 10px !important;
+  border: 0 !important;
+  border-radius: var(--fr-r-lg) !important;
+  background: var(--fr-surface) !important;
+  box-shadow: var(--fr-shadow-1) !important;
+  width: 100% !important;
+}
+/* Guard only when the wheel script is not running (tablet/desktop): the
+   neighbours are cloned cards, never real content, so they stay hidden there. */
+.flow-shell .scene[data-scene="calendar"] .flow-wheel-neighbor{ display: none !important; }
+
+/* Month wheel: the neighbouring months keep peeking at both sides and stay
+   swipeable; only their surface is re-toned to the new card system. */
+@media (max-width: 590px){
+  .flow-shell .scene[data-scene="calendar"] .calendar-layout.flow-wheel-enabled{
+    overflow: hidden !important;
+    touch-action: pan-y;
+    overscroll-behavior-x: contain;
+  }
+  .flow-shell .scene[data-scene="calendar"] .calendar-layout.flow-wheel-enabled > .calendar-sheet{
+    width: calc(100% - 72px) !important;
+    margin: 0 auto !important;
+    padding: 12px 8px !important;
+  }
+  .flow-shell .scene[data-scene="calendar"] .calendar-layout.flow-wheel-enabled > .flow-wheel-neighbor{
+    display: block !important;
+    width: calc(100% - 72px) !important;
+    min-height: 0 !important;
+    padding: 12px 8px !important;
+    border-radius: var(--fr-r-lg) !important;
+    background: var(--fr-surface) !important;
+    box-shadow: var(--fr-shadow-1) !important;
+  }
+  /* the date card sits above the wheel cards so a turning corner slides
+     behind it instead of cutting into the card */
+  .flow-shell .scene[data-scene="calendar"] .calendar-layout.flow-wheel-enabled > .event-sheet{
+    z-index: 110 !important;
+  }
+  .flow-shell .scene[data-scene="calendar"] .flow-wheel-neighbor .flow-wheel-lip{
+    bottom: 12px !important;
+    padding: 3px 6px !important;
+    border-radius: 7px !important;
+    background: color-mix(in srgb, var(--fr-ink) 9%, transparent) !important;
+    color: var(--fr-ink-2) !important;
+    font-size: 10px !important;
+    font-weight: 650 !important;
+    letter-spacing: -.02em !important;
+  }
+  .flow-shell .scene[data-scene="calendar"] .flow-wheel-neighbor[data-wheel-side="-1"] .flow-wheel-lip{ right: 2px !important; }
+  .flow-shell .scene[data-scene="calendar"] .flow-wheel-neighbor[data-wheel-side="1"] .flow-wheel-lip{ left: 2px !important; }
+  .flow-shell .scene[data-scene="calendar"] .flow-wheel-weekday{
+    color: var(--fr-faint) !important;
+    font-weight: 550 !important;
+  }
+  .flow-shell .scene[data-scene="calendar"] .flow-wheel-date{
+    color: var(--fr-ink-2) !important;
+    font-weight: 600 !important;
+  }
+  .flow-shell .scene[data-scene="calendar"] .flow-wheel-date.out-month{ opacity: .3 !important; }
+  .flow-shell .scene[data-scene="calendar"] .flow-wheel-date.selected > span{
+    background: var(--fr-ink) !important;
+    color: var(--fr-paper) !important;
+  }
+  .flow-shell .scene[data-scene="calendar"] .flow-wheel-event{ background: var(--fr-accent) !important; }
+}
+.flow-shell .scene[data-scene="calendar"] .calendar-grid{
+  display: grid !important;
+  grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+  gap: 2px !important;
+  width: 100% !important;
+}
+.flow-shell .scene[data-scene="calendar"] .calendar-grid .weekday{
+  display: grid !important;
+  place-items: center !important;
+  height: 26px !important;
+  font-size: 10.5px !important;
+  font-weight: 550 !important;
+  letter-spacing: .01em !important;
+  color: var(--fr-faint) !important;
+}
+.flow-shell .scene[data-scene="calendar"] .calendar-grid button{
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 2px !important;
+  min-height: 58px !important;
+  padding: 6px 2px 4px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: var(--fr-ink-2) !important;
+  transition: background var(--fr-t) !important;
+}
+.flow-shell .scene[data-scene="calendar"] .calendar-grid button:hover{
+  background: var(--fr-surface-2) !important;
+}
+.flow-shell .scene[data-scene="calendar"] .calendar-num{
+  display: grid !important;
+  place-items: center !important;
+  width: 26px !important;
+  height: 26px !important;
+  border-radius: 999px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em !important;
+  color: inherit !important;
+}
+.flow-shell .scene[data-scene="calendar"] .calendar-event-text{
+  display: block !important;
+  max-width: 100%;
+  font-size: 9.5px !important;
+  line-height: 1.25 !important;
+  font-weight: 500 !important;
+  letter-spacing: -.01em;
+  color: var(--fr-accent-deep) !important;
+  text-align: center !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flow-shell .scene[data-scene="calendar"] .calendar-event-text:empty{ display: none !important; }
+.flow-shell .scene[data-scene="calendar"] .calendar-grid button.out-month{ opacity: .3 !important; }
+.flow-shell .scene[data-scene="calendar"] .calendar-grid button.today .calendar-num{
+  background: var(--fr-accent-tint) !important;
+  color: var(--fr-accent-deep) !important;
+}
+.flow-shell .scene[data-scene="calendar"] .calendar-grid button.selected .calendar-num{
+  background: var(--fr-ink) !important;
+  color: var(--fr-paper) !important;
+}
+.flow-shell .scene[data-scene="calendar"] .calendar-grid button.selected{
+  background: transparent !important;
+}
+
+/* selected day card */
+.flow-shell .scene[data-scene="calendar"] .event-sheet{
+  min-height: 0 !important;
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: var(--fr-r-lg) !important;
+  background: var(--fr-surface) !important;
+  box-shadow: var(--fr-shadow-1) !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+.flow-shell .scene[data-scene="calendar"] .event-sheet .aside-top{
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  font-size: 11.5px !important;
+  font-weight: 550 !important;
+  color: var(--fr-faint) !important;
+}
+.flow-shell .scene[data-scene="calendar"] .picked-date{
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 8px !important;
+  margin: 6px 0 10px !important;
+}
+.flow-shell .scene[data-scene="calendar"] .picked-date h2{
+  margin: 0 !important;
+  font-size: 26px !important;
+  line-height: 1.15 !important;
+  font-weight: 700 !important;
+  letter-spacing: -.045em !important;
+  color: var(--fr-ink) !important;
+  font-variant-numeric: tabular-nums;
+}
+.flow-shell .scene[data-scene="calendar"] .picked-date span{
+  font-size: 12.5px !important;
+  font-weight: 550 !important;
+  color: var(--fr-accent-deep) !important;
+}
+.flow-shell .scene[data-scene="calendar"] .event-lines{ margin: 0 !important; }
+.flow-shell .scene[data-scene="calendar"] .picked-empty{
+  margin: 0 !important;
+  font-size: 13px !important;
+  color: var(--fr-muted) !important;
+}
+.flow-shell .scene[data-scene="calendar"] .event-line{
+  display: grid !important;
+  gap: 2px !important;
+  padding: 8px 0 !important;
+  border-top: 1px solid var(--fr-line-soft);
+  font-size: 13.5px !important;
+  color: var(--fr-ink) !important;
+}
+
+/* month events */
+.flow-shell .scene[data-scene="calendar"] .flow-month-events{
+  padding: 16px !important;
+  border: 0 !important;
+  border-radius: var(--fr-r-lg) !important;
+  background: var(--fr-surface) !important;
+  box-shadow: var(--fr-shadow-1) !important;
+  margin: 0 !important;
+}
+.flow-shell .scene[data-scene="calendar"] .flow-month-events-head{
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+.flow-shell .scene[data-scene="calendar"] .flow-month-events-eyebrow{ display: none !important; }
+.flow-shell .scene[data-scene="calendar"] .flow-month-events-heading h3{
+  margin: 0 !important;
+  font-size: 15px !important;
+  font-weight: 650 !important;
+  letter-spacing: -.025em !important;
+  color: var(--fr-ink) !important;
+}
+.flow-shell .scene[data-scene="calendar"] .flow-month-events-count{
+  padding: 3px 8px !important;
+  border-radius: 999px !important;
+  background: var(--fr-surface-2) !important;
+  color: var(--fr-muted) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+}
+.flow-shell .scene[data-scene="calendar"] .flow-month-events-filters{
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  margin: 12px 0 6px !important;
+}
+.flow-shell .scene[data-scene="calendar"] .flow-month-events-filter{
+  padding: 6px 12px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--fr-surface-2) !important;
+  color: var(--fr-muted) !important;
+  font-size: 11.5px !important;
+  font-weight: 550 !important;
+}
+.flow-shell .scene[data-scene="calendar"] .flow-month-events-filter.active{
+  background: var(--fr-ink) !important;
+  color: var(--fr-paper) !important;
+}
+.flow-shell .scene[data-scene="calendar"] .flow-month-events-list{
+  display: grid !important;
+  gap: 2px !important;
+}
+.flow-shell .scene[data-scene="calendar"] .flow-month-event{
+  display: grid !important;
+  grid-template-columns: 46px minmax(0, 1fr) 16px !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 10px 8px !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  text-align: left !important;
+  transition: background var(--fr-t) !important;
+}
+.flow-shell .scene[data-scene="calendar"] .flow-month-event:hover{ background: var(--fr-surface-2) !important; }
+.flow-shell .scene[data-scene="calendar"] .flow-month-event-date{
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 4px !important;
+  font-variant-numeric: tabular-nums;
+}
+.flow-shell .scene[data-scene="calendar"] .flow-month-event-date strong{
+  font-size: 14px !important;
+  font-weight: 650 !important;
+  color: var(--fr-ink) !important;
+  letter-spacing: -.02em !important;
+}
+.flow-shell .scene[data-scene="calendar"] .flow-month-event-date small{
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  color: var(--fr-faint) !important;
+}
+.flow-shell .scene[data-scene="calendar"] .flow-month-event-name{
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: -.015em !important;
+  color: var(--fr-ink-2) !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.flow-shell .scene[data-scene="calendar"] .flow-month-event-arrow{ color: var(--fr-faint) !important; }
+.flow-shell .scene[data-scene="calendar"] .flow-month-event-arrow svg{ width: 13px !important; height: 13px !important; }
+
+/* --- school -------------------------------------------------------------- */
+.flow-shell .scene[data-scene="school"]{
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+}
+.flow-shell .scene[data-scene="school"] .scene-head{ order: 0; }
+.flow-shell .scene[data-scene="school"] .school-sheet{ order: 1; }
+.flow-shell .scene[data-scene="school"] .bus-panel{ order: 2; }
+.flow-shell .flow-shell[data-flow-section="bus"] .bus-panel,
+.flow-shell .flow-shell[data-flow-section="bus"] .scene[data-scene="school"] .bus-panel{ order: -1; }
+.flow-shell[data-flow-section="bus"] .scene[data-scene="school"]{ gap: 14px !important; }
+.flow-shell[data-flow-section="bus"] .scene[data-scene="school"] .bus-panel{ order: 1 !important; }
+.flow-shell[data-flow-section="bus"] .scene[data-scene="school"] .school-sheet{ order: 2 !important; }
+
+.flow-shell .school-sheet,
+.flow-shell .scene[data-scene="school"] .content-sheet{
+  padding: 18px 16px !important;
+  border: 0 !important;
+  border-radius: var(--fr-r-lg) !important;
+  background: var(--fr-surface) !important;
+  box-shadow: var(--fr-shadow-1) !important;
+  width: auto !important;
+  margin: 0 !important;
+}
+.flow-shell .school-sheet .eyebrow{ display: none !important; }
+.flow-shell .school-sheet h2{
+  margin: 0 !important;
+  font-size: 21px !important;
+  line-height: 1.25 !important;
+  font-weight: 700 !important;
+  letter-spacing: -.035em !important;
+  color: var(--fr-ink) !important;
+}
+.flow-shell .school-sheet > p{
+  margin: 5px 0 0 !important;
+  font-size: 12.5px !important;
+  color: var(--fr-muted) !important;
+  word-break: keep-all;
+}
+.flow-shell .school-sheet .flow-school-change{
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  margin-top: 12px !important;
+  padding: 8px 13px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--fr-surface-2) !important;
+  color: var(--fr-ink) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+}
+.flow-shell .school-sheet .flow-school-change svg{ width: 13px !important; height: 13px !important; opacity: .5; }
+.flow-shell .school-sheet .school-details{
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  margin-top: 16px !important;
+  padding: 12px 14px !important;
+  border-radius: var(--fr-r-sm) !important;
+  background: var(--fr-surface-2) !important;
+}
+.flow-shell .school-sheet .school-details > div{
+  display: grid !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+}
+.flow-shell .school-sheet .school-details small{
+  font-size: 10.5px !important;
+  font-weight: 500 !important;
+  color: var(--fr-faint) !important;
+  letter-spacing: .01em;
+}
+.flow-shell .school-sheet .school-details strong{
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--fr-ink) !important;
+  letter-spacing: -.01em !important;
+  white-space: nowrap;
+}
+.flow-shell .school-sheet .flow-school-shortcuts{
+  margin-top: 18px !important;
+  padding-top: 0 !important;
+  border-top: 0 !important;
+}
+.flow-shell .flow-school-shortcuts > h3{
+  margin: 0 0 10px !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  letter-spacing: 0 !important;
+  color: var(--fr-faint) !important;
+}
+.flow-shell .flow-school-shortcut-grid{
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+.flow-shell .flow-school-shortcut{
+  position: relative !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  gap: 3px !important;
+  min-height: 64px !important;
+  padding: 12px 40px 12px 14px !important;
+  border: 0 !important;
+  border-radius: var(--fr-r-sm) !important;
+  background: var(--fr-surface-2) !important;
+  color: var(--fr-ink) !important;
+  font-size: 13.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: -.02em !important;
+  transition: background var(--fr-t) !important;
+}
+.flow-shell .flow-school-shortcut:hover{
+  background: var(--fr-accent-tint) !important;
+  color: var(--fr-ink) !important;
+}
+.flow-shell .flow-school-shortcut small{
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  color: var(--fr-faint) !important;
+}
+.flow-shell .scene[data-scene="school"] .flow-school-shortcut::before{
+  display: block !important;
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  letter-spacing: .01em !important;
+  color: var(--fr-faint) !important;
+  line-height: 1.3 !important;
+}
+.flow-shell .flow-shortcut-arrow{
+  position: absolute !important;
+  right: 12px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  display: grid !important;
+  place-items: center !important;
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 999px !important;
+  background: color-mix(in srgb, var(--fr-ink) 5%, transparent) !important;
+  color: var(--fr-muted) !important;
+}
+.flow-shell .flow-shortcut-arrow svg{ width: 12px !important; height: 12px !important; }
+
+/* --- bus panel ----------------------------------------------------------- */
+.flow-shell .bus-panel{
+  padding: 18px 16px !important;
+  border: 0 !important;
+  border-radius: var(--fr-r-lg) !important;
+  background: var(--fr-surface) !important;
+  box-shadow: var(--fr-shadow-1) !important;
+  margin: 0 !important;
+  width: auto !important;
+  display: grid !important;
+  gap: 14px !important;
+}
+.flow-shell .bus-title{
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+.flow-shell .bus-title .module-kicker{ display: none !important; }
+.flow-shell .bus-title h2{
+  margin: 0 !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  letter-spacing: -.03em !important;
+  color: var(--fr-ink) !important;
+}
+.flow-shell .bus-source{
+  padding: 4px 9px !important;
+  border-radius: 999px !important;
+  background: var(--fr-surface-2) !important;
+  color: var(--fr-muted) !important;
+  font-size: 10.5px !important;
+  font-weight: 550 !important;
+}
+.flow-shell .bus-search{
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 0 !important;
+  margin: 0 !important;
+  border-radius: var(--fr-r-md) !important;
+  background: var(--fr-sunken) !important;
+  transition: background var(--fr-t), box-shadow var(--fr-t) !important;
+}
+.flow-shell .bus-search:focus-within{
+  background: var(--fr-surface) !important;
+  box-shadow: 0 0 0 2px var(--fr-accent-tint-2) !important;
+}
+.flow-shell .bus-search input{
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  flex: 1 1 auto !important;
+  width: 100% !important;
+  height: 52px !important;
+  padding: 0 84px 0 16px !important;
+  border: 0 !important;
+  border-radius: var(--fr-r-md) !important;
+  background: transparent !important;
+  color: var(--fr-ink) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+}
+.flow-shell .bus-search input::placeholder{ color: var(--fr-faint) !important; }
+.flow-shell .bus-search button{
+  position: absolute !important;
+  top: 7px !important;
+  right: 7px !important;
+  bottom: 7px !important;
+  padding: 0 16px !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  background: var(--fr-ink) !important;
+  color: var(--fr-paper) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+}
+.flow-shell .bus-empty{
+  margin: 0 !important;
+  padding: 14px 16px !important;
+  border-radius: var(--fr-r-sm) !important;
+  background: var(--fr-surface-2) !important;
+  font-size: 12.5px !important;
+  line-height: 1.5 !important;
+  color: var(--fr-muted) !important;
+  word-break: keep-all;
+}
+.flow-shell .bus-footnote{
+  margin: 0 !important;
+  font-size: 10.5px !important;
+  line-height: 1.5 !important;
+  color: var(--fr-faint) !important;
+}
+.flow-shell .flow-favorites,
+.flow-shell .flow-nearby-stops{
+  display: grid !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.flow-shell .flow-nearby-heading{
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+.flow-shell .flow-favorites h3,
+.flow-shell .flow-favorites .flow-favorite-empty{ background: transparent !important; }
+.flow-shell .flow-favorites h3{
+  margin: 0 !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  color: var(--fr-faint) !important;
+}
+.flow-shell .flow-favorite-empty{
+  margin: 0 !important;
+  font-size: 12px !important;
+  color: var(--fr-muted) !important;
+}
+.flow-shell .flow-nearby-heading{
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+.flow-shell .flow-nearby-title{ display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.flow-shell .flow-nearby-title strong{
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: -.02em !important;
+  color: var(--fr-ink) !important;
+}
+.flow-shell .flow-nearby-description{
+  font-size: 10.5px !important;
+  color: var(--fr-faint) !important;
+}
+.flow-shell .flow-nearby-locate{
+  margin-left: auto !important;
+  padding: 8px 12px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--fr-surface-2) !important;
+  color: var(--fr-ink) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  white-space: nowrap;
+}
+.flow-shell .flow-guide-help{
+  display: grid !important;
+  place-items: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--fr-surface-2) !important;
+  color: var(--fr-muted) !important;
+}
+.flow-shell .flow-guide-help svg{ width: 15px !important; height: 15px !important; }
+.flow-shell .flow-nearby-status,
+.flow-shell .flow-nearby-footnote{
+  margin: 0 !important;
+  font-size: 10.5px !important;
+  color: var(--fr-faint) !important;
+}
+.flow-shell .flow-nearby-list{ display: grid !important; gap: 6px !important; }
+.flow-shell .bus-stop-option,
+.flow-shell .flow-nearby-stop{
+  padding: 12px 14px !important;
+  border: 0 !important;
+  border-radius: var(--fr-r-sm) !important;
+  background: var(--fr-surface-2) !important;
+  color: var(--fr-ink) !important;
+  text-align: left !important;
+  font-size: 13px !important;
+}
+
+/* --- settings ------------------------------------------------------------ */
+.flow-shell .settings-sheet,
+.flow-shell .scene[data-scene="settings"] .content-sheet{
+  padding: 6px 16px !important;
+  border: 0 !important;
+  border-radius: var(--fr-r-lg) !important;
+  background: var(--fr-surface) !important;
+  box-shadow: var(--fr-shadow-1) !important;
+  width: auto !important;
+  margin: 0 !important;
+}
+.flow-shell .settings-sheet .setting-row{
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  padding: 15px 0 !important;
+  border-top: 1px solid var(--fr-line-soft) !important;
+}
+.flow-shell .settings-sheet .setting-row:first-child{ border-top: 0 !important; }
+.flow-shell .settings-sheet .setting-row:last-child{ border-bottom: 0 !important; }
+.flow-shell .settings-sheet .setting-row > div{
+  display: grid !important;
+  gap: 3px !important;
+  min-width: 0 !important;
+}
+.flow-shell .settings-sheet .setting-row strong{
+  font-size: 14.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: -.02em !important;
+  color: var(--fr-ink) !important;
+}
+.flow-shell .settings-sheet .setting-row small{
+  display: block !important;
+  font-size: 11.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.45 !important;
+  color: var(--fr-muted) !important;
+  word-break: keep-all;
+}
+.flow-shell .settings-sheet .setting-toggle{
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex: none !important;
+  padding: 8px 13px !important;
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: var(--fr-surface-2) !important;
+  color: var(--fr-ink) !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+}
+.flow-shell .settings-sheet .setting-toggle:hover{ background: var(--fr-accent-tint) !important; }
+.flow-shell .settings-sheet .setting-toggle svg{ width: 13px !important; height: 13px !important; opacity: .55; }
+.flow-shell .settings-sheet .flow-nonaction-row{ opacity: 1 !important; }
+.flow-shell .settings-sheet .flow-nonaction-row small{ color: var(--fr-faint) !important; }
+.flow-shell .settings-sheet .flow-guide-setting .setting-toggle{
+  background: var(--fr-accent-tint) !important;
+  color: var(--fr-accent-deep) !important;
+}
+
+/* wide screens: calendar two columns, school two columns */
+@media (min-width: 880px){
+  .flow-shell .scene[data-scene="calendar"],
+  .flow-shell .scene[data-scene="school"],
+  .flow-shell .scene[data-scene="settings"]{
+    width: calc(100% - 64px) !important;
+    max-width: 1200px !important;
+    padding-top: 24px !important;
+  }
+  .flow-shell .scene[data-scene="calendar"] .scene-head h1,
+  .flow-shell .scene[data-scene="school"] .scene-head h1,
+  .flow-shell .scene[data-scene="settings"] .scene-head h1{ font-size: 22px !important; }
+  .flow-shell .scene[data-scene="calendar"] .calendar-layout{
+    grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr) !important;
+    grid-template-areas:
+      "sheet side"
+      "sheet events" !important;
+    align-items: start !important;
+    gap: 16px 18px !important;
+  }
+  .flow-shell .scene[data-scene="calendar"] .calendar-sheet{ grid-area: sheet !important; }
+  .flow-shell .scene[data-scene="calendar"] .event-sheet{ grid-area: side !important; }
+  .flow-shell .scene[data-scene="calendar"] .flow-month-events{ grid-area: events !important; margin-top: 0 !important; }
+  .flow-shell .scene[data-scene="calendar"] .calendar-sheet{ padding: 16px 14px !important; }
+  .flow-shell .scene[data-scene="calendar"] .calendar-grid button{ min-height: 68px !important; }
+  .flow-shell .scene[data-scene="calendar"] .calendar-num{ font-size: 14px !important; }
+  .flow-shell .scene[data-scene="calendar"] .calendar-event-text{ font-size: 10.5px !important; }
+  .flow-shell .scene[data-scene="calendar"] .flow-month-event{ min-height: 44px !important; padding: 8px 8px !important; }
+
+  .flow-shell .scene[data-scene="school"]{
+    display: grid !important;
+    grid-template-columns: minmax(0, 780px) !important;
+    justify-content: center !important;
+    align-items: start !important;
+    gap: 18px !important;
+  }
+  .flow-shell .scene[data-scene="school"] .scene-head{ grid-column: 1 / -1 !important; margin-bottom: 0 !important; }
+  .flow-shell .scene[data-scene="school"] .school-sheet{ order: 0 !important; }
+  .flow-shell .scene[data-scene="school"] .bus-panel{ order: 0 !important; }
+  .flow-shell[data-flow-section="bus"] .scene[data-scene="school"] .bus-panel{ order: 0 !important; }
+  .flow-shell[data-flow-section="bus"] .scene[data-scene="school"] .school-sheet{ order: 0 !important; }
+  .flow-shell .school-sheet,
+  .flow-shell .scene[data-scene="school"] .content-sheet,
+  .flow-shell .bus-panel{ padding: 22px 20px !important; }
+  .flow-shell .school-sheet h2{ font-size: 24px !important; }
+  .flow-shell .flow-school-shortcut{ min-height: 64px !important; }
+  .flow-shell .settings-sheet{
+    padding: 8px 22px !important;
+    max-width: 760px !important;
+  }
+  .flow-shell .settings-sheet .setting-row{ padding: 18px 0 !important; }
+  .flow-shell .settings-sheet .setting-row strong{ font-size: 15.5px !important; }
+}
+
+/* ============================================================================
+   6 · FINISHING — alignment, gesture continuity, motion & theme guards
+   ========================================================================= */
+.flow-shell .scene[data-scene="today"] .class-rows .class-row{
+  grid-template-columns: 30px minmax(0, 1fr) !important;
+  padding-left: 8px !important;
+  gap: 12px !important;
+}
+.flow-shell .scene[data-scene="today"] .class-rows .class-row.flow-period-next,
+.flow-shell .scene[data-scene="today"] .class-rows .class-row.flow-period-active{
+  padding-left: 8px !important;
+}
+.flow-shell .scene[data-scene="today"] .switch-track[data-dragging="true"]::before{
+  transform: translate3d(var(--toggle-drag-x), 0, 0) !important;
+  transition: none !important;
+}
+.flow-shell .scene[data-scene="today"] .flow-meal-day{
+  height: 40px !important;
+  max-height: 40px !important;
+}
+
+/* dark theme details that tonal tokens cannot express */
+html[data-theme="dark"] .flow-shell .scene[data-scene="today"] .timetable-sheet,
+html[data-theme="dark"] .flow-shell .scene[data-scene="today"] .meal-sheet,
+html[data-theme="dark"] .flow-shell .scene[data-scene="calendar"] .calendar-sheet,
+html[data-theme="dark"] .flow-shell .scene[data-scene="calendar"] .event-sheet,
+html[data-theme="dark"] .flow-shell .scene[data-scene="calendar"] .flow-month-events,
+html[data-theme="dark"] .flow-shell .school-sheet,
+html[data-theme="dark"] .flow-shell .bus-panel,
+html[data-theme="dark"] .flow-shell .settings-sheet,
+html[data-theme="dark"] .onboarding.flow-onboarding-v2 .setup-sheet{
+  box-shadow: var(--fr-shadow-1), inset 0 1px 0 rgba(255,255,255,.04) !important;
+}
+html[data-theme="dark"] .onboarding.flow-onboarding-v2{
+  background:
+    radial-gradient(90% 52% at 108% -6%, color-mix(in srgb, var(--fr-accent) 12%, transparent) 0%, transparent 62%),
+    radial-gradient(80% 46% at -12% 108%, color-mix(in srgb, var(--fr-accent) 7%, transparent) 0%, transparent 66%),
+    var(--fr-paper) !important;
+}
+html[data-theme="dark"] .onboarding.flow-onboarding-v2 .search-combo input{ color: var(--fr-ink) !important; }
+html[data-theme="dark"] .flow-shell .scene[data-scene="today"] .flow-date-day.is-selected{
+  background: transparent !important;
+  color: #171917 !important;
+}
+html[data-theme="dark"] .flow-shell .scene[data-scene="today"] .flow-date-day.is-selected::before{
+  background: var(--fr-accent) !important;
+}
+html[data-theme="dark"] .flow-shell .scene[data-scene="today"] .flow-date-day.is-selected strong{
+  color: #171917 !important;
+}
+html[data-theme="dark"] .flow-shell .scene[data-scene="today"] .flow-date-day.is-selected small{
+  color: color-mix(in srgb, #171917 66%, transparent) !important;
+}
+html[data-theme="dark"] .flow-shell .scene[data-scene="today"] .flow-meal-day.selected{
+  background: var(--fr-accent) !important;
+  color: #171917 !important;
+}
+html[data-theme="dark"] .flow-shell .scene[data-scene="calendar"] .calendar-grid button.selected .calendar-num{
+  background: var(--fr-accent) !important;
+  color: #171917 !important;
+}
+html[data-theme="dark"] .flow-shell .scene[data-scene="today"] .class-row.flow-period-next .class-period{
+  color: #171917 !important;
+}
+html[data-theme="dark"] .flow-shell .mobile-bottom .flow-dock-thumb{
+  background: color-mix(in srgb, var(--fr-accent) 22%, var(--fr-surface)) !important;
+}
+html[data-theme="dark"] .flow-shell .mobile-bottom > button.flow-selected{ color: var(--fr-accent) !important; }
+
+@media (prefers-reduced-motion: reduce){
+  .flow-shell *,
+  .onboarding.flow-onboarding-v2 *{
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .flow-shell .mobile-bottom .flow-dock-thumb{ transition: none !important; }
+}
+
+/* ============================================================================
+   7 · FIRST-RUN GUIDE — same light surface language as the app
+   ========================================================================= */
+.flow-guide{
+  background: var(--fr-paper) !important;
+  color: var(--fr-ink) !important;
+}
+.flow-guide-close{
+  color: var(--fr-ink-2) !important;
+  background: var(--fr-surface-2) !important;
+  border-radius: 999px !important;
+}
+.flow-guide-close svg{ width: 16px !important; height: 16px !important; }
+.flow-guide-progress i{ background: var(--fr-line) !important; }
+.flow-guide-progress i.current,
+.flow-guide-progress i.done{ background: var(--fr-accent) !important; }
+.flow-guide-step{
+  color: var(--fr-accent-deep) !important;
+  font-size: 10.5px !important;
+  font-weight: 650 !important;
+  letter-spacing: .08em !important;
+}
+.flow-guide-visual{
+  background: var(--fr-surface) !important;
+  color: var(--fr-ink) !important;
+  border-radius: var(--fr-r-lg) !important;
+  box-shadow: var(--fr-shadow-1) !important;
+}
+.flow-guide-visual > small{ color: var(--fr-faint) !important; font-weight: 550 !important; }
+.flow-guide-title{
+  color: var(--fr-ink) !important;
+  font-size: clamp(26px, 7vw, 34px) !important;
+  font-weight: 750 !important;
+  letter-spacing: -.045em !important;
+}
+.flow-guide-detail{ color: var(--fr-muted) !important; font-size: 13.5px !important; }
+.flow-guide-next{
+  background: var(--fr-ink) !important;
+  color: var(--fr-paper) !important;
+  border-radius: var(--fr-r-md) !important;
+  font-size: 15px !important;
+  font-weight: 650 !important;
+  letter-spacing: -.01em !important;
+}
+.flow-guide-prev{
+  color: var(--fr-muted) !important;
+  font-size: 14px !important;
+  font-weight: 550 !important;
+}
+.flow-guide-demo-days span{
+  color: var(--fr-muted) !important;
+  background: transparent !important;
+  border-radius: 12px !important;
+}
+.flow-guide-demo-days span.active{
+  background: var(--fr-ink) !important;
+  color: var(--fr-paper) !important;
+}
+.flow-guide-demo-item,
+.flow-guide-demo-drag{
+  background: var(--fr-surface-2) !important;
+  color: var(--fr-muted) !important;
+  border-radius: 12px !important;
+}
+.flow-guide-demo-stop{
+  background: var(--fr-surface-2) !important;
+  color: var(--fr-ink) !important;
+  border-radius: 12px !important;
+}
+.flow-guide-demo-calendar span{
+  color: var(--fr-muted) !important;
+}
+.flow-guide-demo-calendar span.active{
+  background: var(--fr-ink) !important;
+  color: var(--fr-paper) !important;
+}
+
+/* ============================================================================
+   8 · DENSITY PASS — keep the calm surface but fit more of today on a phone
+   ========================================================================= */
+@media (max-width: 879px){
+  .flow-shell .scene[data-scene="today"] .today-heading.flow-date-ribbon-ready{ margin-top: 10px !important; }
+  .flow-shell .scene[data-scene="today"] .flow-date-ribbon{ gap: 6px !important; padding-bottom: 4px !important; }
+  .flow-shell .scene[data-scene="today"] .flow-date-day{ height: 50px !important; min-height: 50px !important; max-height: 50px !important; }
+  .flow-shell .scene[data-scene="today"] .today-layout{ gap: 12px !important; padding-top: 14px !important; }
+  .flow-shell .scene[data-scene="today"] .timetable-sheet{ padding: 15px 13px 11px !important; }
+  .flow-shell .scene[data-scene="today"] .module-heading{ margin-bottom: 11px !important; }
+  .flow-shell .scene[data-scene="today"] .class-rows .class-row{ min-height: 48px !important; }
+  .flow-shell .scene[data-scene="today"] .flow-live-period{ margin-bottom: 8px !important; padding: 10px 12px 9px !important; }
+  .flow-shell .scene[data-scene="today"] .meal-sheet,
+  .flow-shell .scene[data-scene="today"] .meal-sheet.flow-meal-single-host{ padding: 15px 13px !important; }
+  .flow-shell .scene[data-scene="today"] .flow-meal-single{ gap: 10px !important; }
+  .flow-shell .scene[data-scene="today"] .flow-meal-chips{ gap: 6px 12px !important; }
+  .flow-shell .scene[data-scene="today"] .today-aside{ gap: 12px !important; }
+}
+
+/* calendar: let the month grid size itself instead of reserving six rows */
+.flow-shell .scene[data-scene="calendar"] .calendar-sheet{
+  height: auto !important;
+  min-height: 0 !important;
+}
+.flow-shell .scene[data-scene="calendar"] .calendar-grid{
+  grid-template-rows: 26px !important;
+  grid-auto-rows: 58px !important;
+}
+.flow-shell .scene[data-scene="calendar"] .event-sheet .event-lines{
+  min-height: 0 !important;
+}
+@media (min-width: 880px){
+  .flow-shell .scene[data-scene="calendar"] .calendar-grid{
+    grid-template-rows: 30px !important;
+    grid-auto-rows: 68px !important;
+  }
+}
