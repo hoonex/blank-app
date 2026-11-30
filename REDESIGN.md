@@ -309,3 +309,32 @@ documents/blank-app-redesign/
 - `tools/qa-wheel-toggle.py` — **22/22** (급식 토글 항목만 제거, 휠·알약·다크 회귀 없음)
 - `tools/capture.py --mobile/--desktop`: 12+12장, `console.error`/`pageerror` **0건**, 가로 넘침 **0건**(390/390, 1440/1440).
   오늘 문서 높이 980 → **1166px**(월간 캘린더가 카드 안에 들어오면서 늘어난 만큼).
+
+## 13. 운영 배포 (2026-11-30 12:56 KST)
+
+| 항목 | 값 |
+|---|---|
+| 운영 URL | https://blank-app.agfvrd.workers.dev/ |
+| 배포 코드 커밋 | `f8b31329c052889b485eb08d9549205022b41800` |
+| 푸시 | `flow-vector-controls-20261126` (`0f04502..f8b3132`, fast-forward) · `main` 미접촉 |
+| Worker `blank-app` 버전 | `b92ea6e4` (Active, Latest) |
+| 직전 버전(롤백 지점) | `48217e03` |
+| 응답 헤더 | `x-flow-ui-release: f8b31329c052` |
+
+대시보드 코드 편집기에서 `const V2_RELEASE`만 `0365e25c…` → `f8b31329c…`로 바꿔 Deploy 했고,
+`LEGACY_RELEASE`·바인딩·나머지 코드는 그대로입니다. 임시 API 토큰은 발급하지 않았습니다.
+
+### 라이브 검증
+
+- `GET /`: 200 · `x-flow-ui-release: f8b31329c052` · `cache-control: no-store` · HTML에 `flow-redesign-20261130.css/js?v=redesign-5`.
+- 바이트 일치(sha256, 라이브 = 로컬): `index.html` `0e0d1830…`, `flow-redesign-20261130.css` `599764d7…`,
+  `flow-redesign-20261130.js` `a3fb6b1b…`, `flow-date-ribbon-v2.js` `4fcfc29b…`, `flow-meal-select-fast-v1.js` `998a184c…`.
+- `index.html`이 참조하는 자산 39개: **39/39 HTTP 200**.
+- `tools/smoke.py --base …`: **25/25** · `tools/qa-strip-swipe.py --base …`: **27/27** ·
+  `tools/qa-toggle-parity.py --base …`: **37/37** · `tools/qa-wheel-toggle.py --base …`: **22/22**.
+- `tools/measure-strip.py --base …`: 선택 정원 **모바일 34×34 · 데스크톱 36×36**, `50%`, 잉크 `rgb(25,27,24)`(다크 `rgb(227,160,141)`),
+  셀 폭 47(모바일)/70(데스크톱), 트랙 `flex`, 이웃 페이지 0장(정지 상태).
+- `tools/capture.py --base … --mobile/--desktop`: 12+12장, `console.error`/`pageerror` **0건**, 가로 넘침 **0건**(390/390, 1440/1440).
+  라이브 캡처: `shots/live/live-m-m-today{,-full}.png`, `live-d-d-today.png`, 드래그 중 프레임 `shots/live/strip-mid-drag.png`,
+  `strip-next-week.png`, `meal-month-live.png`, 다크 `strip-circle-dark-live.png`·`meal-month-dark-live.png`.
+- 롤백: Worker 버전 `48217e03`으로 되돌리거나 `V2_RELEASE`를 `0365e25cba29b53983fa5203d18305bcd850969b`로 복원.
