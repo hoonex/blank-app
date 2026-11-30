@@ -210,3 +210,41 @@ documents/blank-app-redesign/
   비교 시트 `shots/compare/compare-m-today-full.png` 갱신. `tools/shot-today.py`를 추가해 오늘 화면 라이트/다크만 빠르게 다시 찍을 수 있게 했습니다.
 - 배포·커밋·푸시는 하지 않았습니다(로컬 수정만).
 
+## 11. 운영 배포 (2026-11-30 11:27 KST)
+
+| 항목 | 값 |
+|---|---|
+| 운영 URL | https://blank-app.agfvrd.workers.dev/ |
+| 배포 코드 커밋 | `0365e25cba29b53983fa5203d18305bcd850969b` |
+| 푸시 | `flow-vector-controls-20261126` (`21db1bc..0365e25`, fast-forward) · `main` 미접촉 |
+| Worker `blank-app` 버전 | `48217e03` (Active, 100%, Dashboard, 2026-11-30 02:27:24 UTC) |
+| 직전 버전(롤백 지점) | `8166c92f` (2026-11-26 15:13:21 UTC) |
+| 응답 헤더 | `x-flow-ui-release: 0365e25cba29` |
+
+1. `redesign/ui-ux-20261130`를 `21db1bc` 위로 리베이스해 커밋 `0365e25`를 만들고 운영 브랜치로 fast-forward 푸시했습니다.
+   커밋에는 `index.html`, `flow-redesign-20261130.css`, `flow-redesign-20261130.js`, 이 문서만 들어갑니다(스크린샷·로컬 도구는 제외).
+2. Worker는 별도 API 토큰 없이 대시보드 코드 편집기에서 `const V2_RELEASE` 값만 `c8ca10ca…` → `0365e25c…`로 바꿔 Deploy 했습니다.
+   `LEGACY_RELEASE`(`b1ac095…`)·바인딩·나머지 코드는 그대로이고, 이번 릴리스는 **문서 외 사이트 자산이 이전 릴리스와 동일 경로**입니다.
+3. 롤백: Worker 버전 `8166c92f`로 되돌리거나 `V2_RELEASE`를 `c8ca10ca983a93fee47a19bcdb70449a1900279f`로 복원합니다.
+
+### 라이브 검증 (https://blank-app.agfvrd.workers.dev)
+
+- `GET /`: 200, `x-flow-ui-release: 0365e25cba29`, `cache-control: no-store`, HTML에 `flow-redesign-20261130.css/js?v=redesign-4` 두 줄 포함.
+  index.html sha256 `df7dd4e3eea4db2145d8e94a650c4dfae750b1d0e6581b1da9b75024d48d0fad` = 로컬.
+- `flow-redesign-20261130.css` 200 · `text/css` · sha256 `2ac573869d397530f760f9ad01d5c20be7f1aa706a99507e0f1b4477f6d03697` = 로컬,
+  `flow-redesign-20261130.js` sha256 `a3fb6b1bb5e5299ea33deaf87d23ade1589c35a08076e0bb4c0b55923d00a5bf` = 로컬.
+- `index.html`이 참조하는 39개 자산: **39/39 HTTP 200**.
+- `tools/smoke.py --base https://…`: **24/24** (학교 검색·학년/반 저장, 오늘 4행·다음 교시, 급식 6메뉴·주간→월간 23칸, 하루↔주간,
+  날짜 선택, 달력 35셀, 필터 3종, 이번 달 일정 16건, 바로가기 4, BIS 도착 10행, 테마 전환, 넘침 390/390, 콘솔 오류 0).
+- `tools/qa-wheel-toggle.py --base …`: **25/25** (두 토글 잉크 알약 동일, 휠 이웃 카드 29px·본 달 282/354, 스와이프 11→10월·이웃 탭 10→11월, 다크 반전).
+- `tools/qa-toggle-parity.py --base …`: **51/51** (라이트·다크·데스크톱 1440에서 트랙 32px·radius 999px·버튼 46×26·글씨 11.5px·선택 알약 동일).
+- `tools/measure-strip.py --base …`: 선택 캡슐 `::before` **모바일 38×50 · 데스크톱 44×58px**, `border-radius:999px`, 잉크 `rgb(25,27,24)`(다크 `rgb(227,160,141)`),
+  버튼 배경 투명·터치 셀 47×50(모바일)·70×58(데스크톱), 요일 10.5px · 숫자 16.5px/600.
+  다른 날짜 선택 시 캡슐이 그 날로 이동하고 오늘 칸에는 5px 액센트 점이 나타나며, 이전/다음 주 이동(11-30주 → 12-07주 → 복귀)도 오류 없음.
+- `tools/capture.py --base … --mobile/--desktop`: 12+12장 캡처, `console.error`/`pageerror` **0건**, 가로 넘침 **0건**(390/390, 1440/1440).
+  일정 화면 `offenders`는 회전 휠의 이웃 달 카드뿐(휠 컨테이너 `overflow:hidden`이 잘라냄, 문서 폭 390/390).
+- 라이브 캡처: `shots/live/live-m-{landing,guide,today,today-full,calendar,school,bus,settings}.png`,
+  `live-d-*` 동일 세트, 날짜 스트립 `shots/live/strip-mobile-ribbon.png`·`strip-mobile.png`·`strip-desktop.png`·`strip-picked.png`,
+  계측값 `shots/live/strip-measure.json`, 스모크 결과 `shots/smoke-result.json`.
+- 임시 API 토큰은 발급하지 않았습니다(대시보드 편집·배포만 사용).
+
