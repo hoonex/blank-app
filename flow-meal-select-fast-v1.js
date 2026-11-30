@@ -26,7 +26,7 @@
     .replace(/\s{2,}/g,' ').trim();
   const cleanCalories=raw=>String(raw||'').replace(/(\d)\s+[kK]cal/,'$1 Kcal').trim();
   const changed=(a,b)=>ymd(a)!==ymd(b);
-  let host=null,ui=null,originDate=null,selected=null,mode='week',meals=new Map();
+  let host=null,ui=null,originDate=null,selected=null,mode='month',meals=new Map();
   let requestId=0,queued=false,sourceObserver=null,sourceList=null,sourceFoot=null;
   let activeRequest=false,cachedNative=null,lastNativeSignature='',fetchError=false;
   let loadedMonths=new Set();
@@ -201,18 +201,6 @@
       render();
     }finally{if(id===requestId)ui?.classList.remove('is-loading');}
   }
-  function setMode(next){
-    if(next!== 'week'&&next!=='month')return;
-    if(mode===next)return;
-    mode=next;
-    ui.dataset.view=next;
-    ui.querySelectorAll('.flow-meal-segment button').forEach(b=>{
-      const yes=b.dataset.view===next;
-      b.classList.toggle('selected',yes);
-      b.setAttribute('aria-pressed',String(yes));
-    });
-    render();requestVisible();
-  }
   function onSelectDate(d){
     if(!d||ymd(d)===ymd(selected))return;
     selected=d;
@@ -233,7 +221,7 @@
     const meal=mealFor(d);
     const chosen=ymd(d)===ymd(selected);
     const dishes=meal?.dishes||[];
-    const button=mk('button','flow-meal-day'+(chosen?' selected':'')+(dishes.length?'':' is-no-meal'));
+    const button=mk('button','flow-meal-day'+(chosen?' selected':'')+(dishes.length?'':' is-no-meal')+(ymd(d)===ymd(today())?' is-today':''));
     button.type='button';button.dataset.date=ymd(d);
     button.setAttribute('aria-pressed',String(chosen));
     const extra=dishes.length>2?', 외 '+(dishes.length-2)+'개':'';
@@ -279,11 +267,17 @@
       const weekStart=monday(range.start);
       const weekEnd=dayAdd(monday(range.end),4);
       for(let w=weekStart;w<=weekEnd;w=dayAdd(w,7)){
+        // A week that holds none of this month's weekdays would only draw an
+        // empty row at the top or bottom of the sheet, so it is skipped.
+        const row=[];
+        let inMonth=false;
         for(let i=0;i<5;i++){
           const d=dayAdd(w,i);
-          if(d.getUTCMonth()!==selected.getUTCMonth())grid.append(mk('span','flow-meal-spacer'));
-          else grid.append(makeDate(d));
+          if(d.getUTCMonth()!==selected.getUTCMonth())row.push(mk('span','flow-meal-spacer'));
+          else{inMonth=true;row.push(makeDate(d))}
         }
+        if(!inMonth)continue;
+        for(const node of row)grid.append(node);
       }
     }
     if(oldMode===mode && oldMonth===nextMonth){
@@ -326,62 +320,6 @@
     if(!ui||!selected)return;
     renderDetail();renderDays();
   }
-  function bindSegment(segment){
-    // One pointer gesture controls the pill directly. Tap selection happens
-    // at pointerdown, rather than waiting for a delayed synthesized click.
-    let gesture=null;
-    function pick(x){
-      const r=segment.getBoundingClientRect();
-      return x<r.left+r.width/2?'week':'month';
-    }
-    function fraction(x){
-      const r=segment.getBoundingClientRect();
-      const inner=(x-r.left-r.width*.25)/(r.width*.5);
-      return Math.min(1,Math.max(0,inner));
-    }
-    segment.addEventListener('pointerdown',e=>{
-      if(e.button!==0)return;
-      gesture={id:e.pointerId,x:e.clientX,y:e.clientY};
-      segment.dataset.dragging='true';
-      segment.style.setProperty('--flow-meal-shift',(fraction(e.clientX)*100).toFixed(1)+'%');
-      setMode(pick(e.clientX));
-      if(segment.setPointerCapture){
-        try{segment.setPointerCapture(e.pointerId);}catch(_){}
-      }
-    });
-    segment.addEventListener('pointermove',e=>{
-      if(!gesture||e.pointerId!==gesture.id)return;
-      segment.style.setProperty('--flow-meal-shift',(fraction(e.clientX)*100).toFixed(1)+'%');
-      const candidate=pick(e.clientX);
-      segment.dataset.preview=candidate;
-      // The selected mode follows the finger, not an on-release threshold.
-      setMode(candidate);
-    });
-    const finish=e=>{
-      if(!gesture||e.pointerId!==gesture.id)return;
-      const candidate=pick(e.clientX);
-      gesture=null;
-      setMode(candidate);
-      segment.style.removeProperty('--flow-meal-shift');
-      segment.removeAttribute('data-dragging');
-      segment.removeAttribute('data-preview');
-    };
-    segment.addEventListener('pointerup',finish);
-    segment.addEventListener('pointercancel',()=>{
-      gesture=null;segment.style.removeProperty('--flow-meal-shift');
-      segment.removeAttribute('data-dragging');
-      segment.removeAttribute('data-preview');
-    });
-    segment.addEventListener('click',e=>{
-      const button=e.target.closest('button[data-view]');
-      if(button)setMode(button.dataset.view);
-    });
-    segment.addEventListener('keydown',e=>{
-      if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
-        e.preventDefault();setMode(e.key==='ArrowRight'?'month':'week');
-      }
-    });
-  }
   function bindSwipe(rail){
     rail.addEventListener('touchstart',e=>{
       if(e.touches.length!==1)return;
@@ -410,14 +348,7 @@
     root.dataset.view=mode;ui=root;
     const header=mk('header','flow-meal-single-head');
     const title=mk('strong','flow-meal-date-label','오늘의 급식');
-    const segment=mk('div','flow-meal-segment');
-    segment.setAttribute('role','group');segment.setAttribute('aria-label','급식표 보기');
-    for(const [id,label] of [['week','주간'],['month','월간']]){
-      const b=mk('button',id===mode?'selected':'',label);
-      b.type='button';b.dataset.view=id;b.setAttribute('aria-pressed',String(id===mode));
-      segment.append(b);
-    }
-    bindSegment(segment);header.append(title,segment);
+    header.append(title);
     const main=mk('section','flow-meal-main');
     main.setAttribute('aria-label','선택한 날짜 급식 메뉴');
     const rail=mk('div','flow-meal-navigator');
@@ -446,7 +377,7 @@
     sourceObserver=new MutationObserver(schedule);
     if(list)sourceObserver.observe(list,{childList:true,characterData:true,subtree:true});
     if(foot)sourceObserver.observe(foot,{childList:true,characterData:true,subtree:true});
-    originDate=null;selected=null;cachedNative=null;lastNativeSignature='';meals=new Map();loadedMonths=new Set();mode='week';
+    originDate=null;selected=null;cachedNative=null;lastNativeSignature='';meals=new Map();loadedMonths=new Set();mode='month';
     root.dataset.view=mode;
     syncNative();
     // Native data can render just after this component mounts.
